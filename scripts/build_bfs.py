@@ -290,6 +290,87 @@ def index_sections(node, assets, trail=(), paragraph="", out=None, division=""):
         index_sections(child,assets,trail,paragraph,out,current_division)
     return out
 
+# Verified against the respective official printed PDF pages on 2026-12-03.
+# The API's consolidated version of these families omits commencement/transitional provisions.
+REVIEWED_TRANSITIONS = {
+    "BFS 2024:4": (2, [
+        "1. Denna författning träder i kraft den 1 januari 2025.",
+        "2. Kravet på dokumentation av projekteringen i 4 § andra stycket ska dock endast tillämpas om bygg-, rivnings- eller markåtgärderna påbörjats efter den 31 december 2024."
+    ]),
+    "BFS 2026:6": (1, ["Denna författning träder i kraft den 1 juli 2026."]),
+    "BFS 2024:7": (49, [
+        "1. Denna författning träder i kraft den 1 juli 2025.",
+        "2. Äldre bestämmelser i Boverkets byggregler (2011:6) – föreskrifter och allmänna råd får dock tillämpas i den utsträckning som framgår av punkten 3 i övergångsbestämmelserna till Boverkets föreskrifter (2024:14) om ändring i Boverkets byggregler (2011:6) – föreskrifter och allmänna råd."
+    ]),
+    "BFS 2025:10": (2, ["Denna författning träder i kraft den 1 december 2025."]),
+}
+
+def is_ingress(s):
+    return s["paragraph"]=="ingress" or "Ingress" in s["heading"].split(" / ")
+
+def is_transition(s):
+    return s["paragraph"]=="overgangsbestammelser" or "Övergångsbestämmelser" in s["heading"].split(" / ")
+
+def version_material(sections, eligible, selected, out):
+    if len(eligible)==1:
+        return sections, []
+    earlier_ingress, earlier_transitions, version_files = [], [], []
+    selected_transitions=[]
+    for version in sorted(eligible,key=number):
+        vid=version["forfattning"]
+        selected_version=vid==selected["forfattning"]
+        if selected_version:
+            original=sections
+        else:
+            if not version.get("apiHarFulltext"):
+                raise ValueError(f"{vid}: older source fulltext unavailable; review required")
+            old=get(BASE+"/"+urllib.parse.quote(version["id"],safe="")+"/innehall?filter=fulltext")
+            if not isinstance(old,dict) or not old.get("underavsnitt"):
+                raise ValueError(f"{vid}: invalid historical source")
+            name="versions/"+vid.replace(" ","").replace(":","-")+".json"
+            (out/"versions").mkdir(exist_ok=True)
+            write(out/name,old)
+            version_files.append({"id":vid,"file":name})
+            original=index_sections(old,out/"figures")
+        ingress=[s for s in original if is_ingress(s)]
+        transition=[s for s in original if is_transition(s)]
+        ref={"id":vid,"url":version.get("dokumentlank")}
+        if not ingress or not ref["url"]:
+            raise ValueError(f"{vid}: missing source preamble or PDF")
+        if selected_version:
+            for s in ingress:
+                s["sourceRef"]=ref
+        else:
+            earlier_ingress.extend({**s,"paragraph":s["paragraph"]+":"+vid,"heading":s["heading"]+" / "+vid,
+                                    "sourceRef":ref,"supplemental":True} for s in ingress)
+        reviewed=REVIEWED_TRANSITIONS.get(vid)
+        if reviewed:
+            page,paragraphs=reviewed
+            expected=" ".join(" ".join(paragraphs).split())
+            if transition and " ".join(" ".join(s["text"] for s in transition).split())!=expected:
+                raise ValueError(f"{vid}: API transition differs from reviewed PDF; manual review required")
+            ref={**ref,"page":page}
+            if not transition:
+                target=selected_transitions if selected_version else earlier_transitions
+                target.append({"paragraph":"overgangsbestammelser:"+vid,
+                               "heading":"Innehåll / Övergångsbestämmelser / "+vid,
+                               "category":"rubrik","text":"\n".join(paragraphs),
+                               "reading":[{"kind":"text","text":t} for t in paragraphs],
+                               "sourceRef":ref,"supplemental":True,"reviewedPDF":True})
+        if transition:
+            if selected_version:
+                for s in transition:
+                    s["sourceRef"]=ref
+            else:
+                earlier_transitions.extend({**s,"paragraph":s["paragraph"]+":"+vid,"heading":s["heading"]+" / "+vid,
+                                            "sourceRef":ref,"supplemental":True} for s in transition)
+        elif not reviewed:
+            raise ValueError(f"{vid}: commencement/transitional text unavailable; manual source review required")
+    # Keep every selected API row in its original order, and insert version-specific supplements.
+    insert_at=next((i for i,s in enumerate(sections) if is_transition(s) or "Bilagor" in s["heading"].split(" / ")),len(sections))
+    result=earlier_ingress+sections[:insert_at]+earlier_transitions+selected_transitions+sections[insert_at:]
+    return result,version_files
+
 def write(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
@@ -315,6 +396,8 @@ def main():
         if not isinstance(doc,dict) or not doc.get("underavsnitt"):
             raise ValueError(f"{family}: invalid fulltext")
         sections = index_sections(doc, out/"figures")
+        api_count=len(sections)
+        sections,version_files=version_material(sections,eligible,selected,out)
         if not sections or not any(s["paragraph"] for s in sections):
             raise ValueError(f"{family}: empty searchable sections")
         filename = "BFS"+family.replace(":","-")+".json"
@@ -323,7 +406,7 @@ def main():
                         "version":selected["forfattning"],"effective":selected["ikraft"],
                         "source":selected["dokumentlank"],"baseSource":root["dokumentlank"],
                         "sources":[{"id":r["forfattning"],"url":r.get("dokumentlank"),"corrections":r.get("rattelseblad")} for r in sorted(eligible,key=number)],
-                        "file":filename,"sections":len(sections),"sha256":hashlib.sha256((out/filename).read_bytes()).hexdigest()})
+                        "file":filename,"sections":len(sections),"apiSections":api_count,"versionFiles":version_files,"sha256":hashlib.sha256((out/filename).read_bytes()).hexdigest()})
         search.extend({"id":"BFS "+family,**s} for s in sections)
         upcoming.extend({"id":r["forfattning"],"title":label,"effective":r["ikraft"],"source":r.get("dokumentlank")} for r in future)
         print(f'{family}: {selected["forfattning"]}, {len(sections)} searchable sections',flush=True)
