@@ -5,6 +5,7 @@ assumed section count. A discrepancy prevents Pages deployment.
 """
 import base64
 import collections
+import copy
 import hashlib
 import json
 import re
@@ -139,7 +140,38 @@ def require(condition,message):
     if not condition:
         raise ValueError(message)
 
+VERIFIED_HYPHENS = {
+    "1-6": (3, ["81-58:2018"]),
+    "2-40": (14, ["12845:2015", "16925:2018"]),
+    "2-41": (14, ["12845:2015", "16925:2018"]),
+    "2-43": (15, ["81-72:2020"]),
+    "2-44": (16, ["12101-13:2022"]),
+    "2-45": (16, ["12101-13:2022"]),
+}
+
+def original_api_row(row):
+    expected=VERIFIED_HYPHENS.get(row["paragraph"]) if row.get("id")=="BFS 2024:7" and row["category"]=="allmant_rad" else None
+    info=row.get("pdfCorrections")
+    if not expected:
+        require(not info,"Unexpected PDF correction")
+        return row
+    require(bool(info),"Missing reviewed PDF correction")
+    page,numbers=expected
+    fixes=[{"api":"SSEN "+n,"original":"SS-EN "+n} for n in numbers]
+    require(info["id"]=="BFS 2024:7" and info["page"]==page and info["fixes"]==fixes,"PDF correction provenance differs")
+    result=copy.deepcopy(row)
+    for fix in fixes:
+        old,new=fix["api"],fix["original"]
+        require(result["text"].count(new)==1 and old not in result["text"],"Incorrect reviewed PDF reference")
+        require(sum(b.get("html","").count(new) for b in result["reading"])==1,"Incorrect rendered PDF reference")
+        result["text"]=result["text"].replace(new,old,1)
+        for block in result["reading"]:
+            if "html" in block:
+                block["html"]=block["html"].replace(new,old)
+    return result
+
 def verify_row(row, exp, label):
+    row=original_api_row(row)
     para,heading,category,text,tags,tables,figures,lists,division=exp
     require((row["paragraph"],row["heading"],row["category"])==(para,heading,category),label+": source identity/order changed")
     require(normalize(row["text"])==text,label+": indexed text differs")
@@ -193,6 +225,12 @@ def main():
         for i,(s,e) in enumerate(zip(base,exp)):
             verify_row(s,e,f'{r["id"]} section {i+1} ({s["paragraph"]})')
         source_ids={s["id"] for s in r["sources"]}
+        corrections=[s["pdfCorrections"] for s in rows if s.get("pdfCorrections")]
+        if r["id"]=="BFS 2024:7":
+            require(len(corrections)==6 and sum(len(x["fixes"]) for x in corrections)==8,r["id"]+": reviewed correction count differs")
+            require(all(x["url"]==r["baseSource"] for x in corrections),r["id"]+": correction source URL differs")
+        else:
+            require(not corrections,r["id"]+": unexpected correction")
         if len(source_ids)>1:
             for src in r["sources"]:
                 scoped=[s for s in rows if s.get("sourceRef",{}).get("id")==src["id"]]
