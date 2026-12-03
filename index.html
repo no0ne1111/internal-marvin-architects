@@ -202,6 +202,29 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .document-outline .document-paragraph>.margin-star{top:calc(14px * 1.7 / 2);transform:translateY(-50%)}
 @media(max-width:850px){.document-outline{--outline-step:16px;--star-gap:1px;--star-size:28px}}
 @media(max-width:550px){.document-outline{--outline-step:12px}}
+
+/* Subtle paragraph cards, inset with the document hierarchy. */
+.shell{--paragraph-card:#f6f6f5}
+.shell.dark{--paragraph-card:#282828}
+.document-outline .document-paragraph:has(>.paragraph-number){
+ --paragraph-indent:calc(var(--outline-depth,1)*var(--outline-step));
+ --paragraph-card-pad:14px;
+ isolation:isolate;
+ padding:var(--paragraph-card-pad) 16px var(--paragraph-card-pad) calc(var(--paragraph-indent) + 16px);
+ margin:0 0 10px;
+}
+.document-outline .document-paragraph:has(>.paragraph-number)::before{
+ content:"";position:absolute;inset:0 0 0 var(--paragraph-indent);
+ background:var(--paragraph-card);border-radius:10px;z-index:-1;pointer-events:none;
+}
+.document-outline .document-paragraph:has(>.paragraph-number)>.margin-star{
+ top:calc(var(--paragraph-card-pad) + 14px * 1.7 / 2);
+}
+@media(max-width:550px){
+ .document-outline .document-paragraph:has(>.paragraph-number){
+  --paragraph-card-pad:12px;padding-right:10px;padding-left:calc(var(--paragraph-indent) + 10px);
+ }
+}
 </style></head>
 <body><div class="shell">
 <aside class="sidebar">
