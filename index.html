@@ -237,6 +237,25 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 /* Favorite icons remain visible, with contrast-only hover feedback. */
 .document-outline .margin-star{opacity:1;background:transparent;border-radius:0}
 .document-outline .margin-star:hover{background:transparent;color:var(--ink)}
+
+/* Inline summaries and sources share one quiet metadata style. */
+.document-outline .inline-tldr,.document-outline .paragraph-sources{
+ font-size:11px;line-height:1.55;color:var(--law-reference);
+}
+.document-outline .inline-tldr{margin:18px 0 0;min-width:0}
+.document-outline .inline-tldr>summary.paragraph-summary{display:inline-flex;align-items:center;gap:6px;padding:0;cursor:pointer;list-style:none;color:inherit;font:inherit}
+.inline-tldr>summary::-webkit-details-marker{display:none}
+.inline-tldr>summary:hover{color:var(--ink)}
+.inline-tldr>summary svg{width:12px;height:12px}
+.inline-tldr[open]>summary svg{transform:rotate(90deg)}
+.inline-tldr .tldr-hide,.inline-tldr[open] .tldr-show{display:none}
+.inline-tldr[open] .tldr-hide{display:inline}
+.inline-tldr-body{margin:10px 0 0;color:var(--law-text);font-size:14px;line-height:1.7}
+.inline-tldr-body ul{padding-left:1.45em;margin:0 0 9px}
+.inline-tldr-body li{margin:4px 0}
+.inline-tldr-body .sub{font-size:11px;color:var(--law-reference);margin:0}
+.document-outline .document-paragraph .paragraph-sources{margin-top:18px}
+.document-outline .inline-tldr+.paragraph-sources{margin-top:8px}
 </style></head>
 <body><div class="shell">
 <aside class="sidebar">
@@ -484,7 +503,7 @@ async function loadData(){
  entries();
  if(state==='ready'&&resumePending)restoreView();
 }
-function render(){activeDocument=null;activeScope=null;documentQuery='';inner.closest('.main').classList.toggle('search-view',page==='search');root.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+function render(){activeDocument=null;activeScope=null;activeHit=null;activeSearch=false;documentQuery='';inner.closest('.main').classList.toggle('search-view',page==='search');root.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
 inner.innerHTML='<h1>'+(page==='search'?'Vad söker du efter?':page==='saved'?'Favoriter':'Regelbibliotek')+'</h1>'+(page==='saved'?'':'<form class="searchbox"><input placeholder="Sök efter regler, krav eller begrepp..." aria-label="Sök"><button class="submit" type="submit" aria-label="Sök">'+ic('up')+'</button></form><div class="suggest">'+['Tillgänglighet','Brandskydd','Dagsljus','Bostäder'].map(s=>'<button data-query="'+(s==='Bostäder'?'bostad':s)+'">'+s+'</button>').join('')+'</div>')+'<div class="result-toolbar"><div class="smalltitle">'+(page==='saved'?'Dina favoriter':'Regelområden')+'</div>'+'</div><div class="entries" aria-live="polite"></div>';
 let input=inner.querySelector('input');if(input){input.value=q;updateSubmit(input);input.oninput=()=>{if(!input.value.trim()&&searchSubmitted){q='';searchSubmitted=false;entries()}updateSubmit(input)};inner.querySelector('form').onsubmit=e=>{e.preventDefault();resumePending=null;q=input.value.trim();searchSubmitted=Boolean(q);updateSubmit(input);entries()}}entries()}
 function originalBody(s){
@@ -512,11 +531,11 @@ function paragraphSources(s,r){
  (amendments.length?' <span class="source-amendments">Ändringsförfattningar: '+amendments.map(x=>sourceLink(x.url,x.id+(x.corrections?' (rättelseblad)':''))).join(' · ')+'</span>':'')+
  (base?.corrections?' <span class="sub">Rättelseblad finns.</span>':'')+'</span></div>';
 }
-function ruleSection(s,r,full){
- const h=hierarchy(s),sum=summaryFor(s,r);
- return '<section class="law-section"><h3>'+esc(titleFor(s,r))+'</h3><p class="law-ref">'+esc([h.ref,kind(s),h.chapter].filter(Boolean).join(' · '))+'</p>'+
- (sum?'<div class="tldr"><h4>TLDR · '+esc(sum.title)+'</h4><ul>'+sum.points.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul><p class="sub">Förenklad beskrivning · '+sourceLink(sum.guide,'Boverkets vägledning')+'</p></div>':'')+
- '<details class="original" '+(full||!sum?'open':'')+'><summary>Faktisk regeltext '+ic('right')+'</summary><div class="original-content">'+originalBody(s)+'</div></details>'+paragraphSources(s,r)+'</section>';
+function inlineSummary(s,r){
+ const sum=summaryFor(s,r);
+ if(!sum)return '';
+ const key=favoriteKey(r.id,hierarchy(s).sourcePath,String(s.paragraph||''));
+ return '<details class="inline-tldr" data-tldr="'+esc(key)+'"><summary class="paragraph-summary"><span class="tldr-show">TLDR</span><span class="tldr-hide">TLDR</span>'+ic('right')+'</summary><div class="inline-tldr-body"><ul>'+sum.points.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul><p class="sub">Förenklad beskrivning · '+sourceLink(sum.guide,'Boverkets vägledning')+'</p></div></details>';
 }
 function chapterGroups(rows){
  const groups=[];
@@ -534,8 +553,7 @@ function chapterGroups(rows){
 }
 function fullDocument(rows,r){
  const paragraphMarkup=(s,i,h,depth)=>{
-  const sum=summaryFor(s,r);
-  return '<section class="document-paragraph" style="--outline-depth:'+depth+'">'+favoriteButton(favoriteKey(r.id,h.sourcePath,String(s.paragraph||'')),false,true)+(h.number?'<h5 class="paragraph-number">'+esc(h.number)+'</h5>':'')+(s.category==='allmant_rad'?'<p class="sub advice-label">Allmänt råd</p>':'')+'<div class="original-content document-body">'+originalBody(s)+'</div>'+(sum?'<button class="paragraph-summary" data-hit="'+i+'">Visa TLDR '+ic('right')+'</button>':'')+paragraphSources(s,r)+'</section>';
+  return '<section class="document-paragraph" style="--outline-depth:'+depth+'">'+favoriteButton(favoriteKey(r.id,h.sourcePath,String(s.paragraph||'')),false,true)+(h.number?'<h5 class="paragraph-number">'+esc(h.number)+'</h5>':'')+(s.category==='allmant_rad'?'<p class="sub advice-label">Allmänt råd</p>':'')+'<div class="original-content document-body">'+originalBody(s)+'</div>'+inlineSummary(s,r)+paragraphSources(s,r)+'</section>';
  };
  return '<div class="document-outline">'+chapterGroups(rows).map((group,gi)=>{
   const indexed=group.rows.map(s=>({s,i:sections.indexOf(s)}));
@@ -620,7 +638,7 @@ function focusMatch(first=false){
 }
 function detail(i,hit=null,keepScroll=false,searchMode=false,scopeKey=null,resume=null){
  const r=data[i];if(!r||state!=='ready')return;
- if(!resume&&!inner.querySelector('.detail'))lastScroll=window.scrollY;
+ if(!resume&&!activeDocument)lastScroll=window.scrollY;
  activeHit=hit;activeSearch=searchMode;activeDocument=r.id;activeScope=scopeKey;
  inner.closest('.main').classList.remove('search-view');
  const rows=scopeKey?favoriteRows(scopeKey).filter(s=>s.id===r.id):hit===null?sections.filter(s=>s.id===r.id):[sections[hit]].filter(s=>s&&s.id===r.id);
@@ -628,12 +646,18 @@ function detail(i,hit=null,keepScroll=false,searchMode=false,scopeKey=null,resum
  const headingTitle=scope?.path.at(-1)||r.title;
  const chosen=hit===null?null:rows[0];
  const initialQuery=resume?String(resume.documentQuery||''):searchMode?q:'';
- inner.innerHTML='<div class="detail"><div class="detail-heading"><button class="back-link" data-back title="Tillbaka" aria-label="Tillbaka">'+ic('back')+'</button><h2 class="detail-title">'+esc(chosen?titleFor(chosen,r):headingTitle)+'</h2></div><p class="detail-meta">'+esc(r.title+' · '+r.id+(r.version!==r.id?' · Lydelse t.o.m. '+r.version:'')+(chosen?' · '+hierarchy(chosen).ref:''))+'</p><p>'+r.sources.map(x=>sourceLink(x.url,x.id+(x.corrections?' (rättelseblad)':''))).join(' · ')+'</p><div class="detail-actions">'+favoriteButton(scopeKey||(chosen?favoriteKey(r.id,hierarchy(chosen).sourcePath,String(chosen.paragraph||'')):r.id),true)+(hit!==null||scopeKey?'<button class="entry" data-doc="'+i+'">Visa hela författningen</button>':'')+'</div>'+localSearchMarkup(initialQuery)+(hit===null?fullDocument(rows,r):rows.map(s=>ruleSection(s,r,false)).join(''))+'</div>';
+ inner.innerHTML='<div class="detail"><div class="detail-heading"><button class="back-link" data-back title="Tillbaka" aria-label="Tillbaka">'+ic('back')+'</button><h2 class="detail-title">'+esc(chosen?titleFor(chosen,r):headingTitle)+'</h2></div><p class="detail-meta">'+esc(r.title+' · '+r.id+(r.version!==r.id?' · Lydelse t.o.m. '+r.version:'')+(chosen?' · '+hierarchy(chosen).ref:''))+'</p><p>'+r.sources.map(x=>sourceLink(x.url,x.id+(x.corrections?' (rättelseblad)':''))).join(' · ')+'</p><div class="detail-actions">'+favoriteButton(scopeKey||(chosen?favoriteKey(r.id,hierarchy(chosen).sourcePath,String(chosen.paragraph||'')):r.id),true)+(hit!==null||scopeKey?'<button class="entry" data-doc="'+i+'">Visa hela författningen</button>':'')+'</div>'+localSearchMarkup(initialQuery) +fullDocument(rows,r)+'</div>';
  formatReadingText();
  const matchCount=bindLocalSearch(initialQuery);
- if(!initialQuery&&scopeKey&&inner.querySelectorAll)for(const chapter of inner.querySelectorAll('.chapter-fold,.subject-fold'))chapter.open=true;
+ if(!initialQuery&&(scopeKey||hit!==null)&&inner.querySelectorAll)for(const chapter of inner.querySelectorAll('.chapter-fold,.subject-fold'))chapter.open=true;
  if(resume)return;
  if(!keepScroll){window.scrollTo(0,0);if(searchMode&&matchCount>0){const view=inner.querySelector('.detail');requestAnimationFrame(()=>{if(inner.querySelector('.detail')===view&&activeSearch)focusMatch(true)})}}
+}
+function returnToResults(){
+ const y=lastScroll;
+ render();
+ const restore=()=>{if(!activeDocument)window.scrollTo({top:y,left:0,behavior:'instant'})};
+ restore();requestAnimationFrame(()=>requestAnimationFrame(restore));
 }
 function captureView(){
  if(resumePending)return;
@@ -643,7 +667,7 @@ function captureView(){
   const marks=[...inner.querySelectorAll('.search-match')];
   const hitKey=activeDocument&&activeHit!==null&&sections[activeHit]?favoriteKey(activeDocument,hierarchy(sections[activeHit]).sourcePath,String(sections[activeHit].paragraph||'')):null;
   const draft=activeDocument?inner.querySelector('.local-search-input')?.value:inner.querySelector('.searchbox input')?.value;
-  sessionStorage.setItem('marvin-view-v1',JSON.stringify({v:1,page,q,searchSubmitted,lastScroll,activeDocument,activeScope,hitKey,activeSearch,documentQuery,draft,openChapters,openSections,currentMatch:marks.findIndex(m=>m.classList.contains('current-match')),scrollY:window.scrollY,originalOpen:[...inner.querySelectorAll('details.original')].map(d=>d.open)}));
+  sessionStorage.setItem('marvin-view-v1',JSON.stringify({v:1,page,q,searchSubmitted,lastScroll,activeDocument,activeScope,hitKey,activeSearch,documentQuery,draft,openChapters,openSections,currentMatch:marks.findIndex(m=>m.classList.contains('current-match')),scrollY:window.scrollY,openTldr:[...inner.querySelectorAll('.inline-tldr[open]')].map(d=>d.dataset.tldr)}));
  }catch{}
 }
 function restoreView(){
@@ -658,7 +682,7 @@ function restoreView(){
    const open=new Set(Array.isArray(s.openChapters)?s.openChapters:[]);
    for(const chapter of inner.querySelectorAll('.chapter-fold'))chapter.open=open.has(chapter.dataset.chapter);
    if(Array.isArray(s.openSections)){const openSections=new Set(s.openSections);for(const section of inner.querySelectorAll('.subject-fold'))section.open=openSections.has(section.dataset.section)}
-   const originals=[...inner.querySelectorAll('details.original')];if(Array.isArray(s.originalOpen))originals.forEach((d,j)=>{if(typeof s.originalOpen[j]==='boolean')d.open=s.originalOpen[j]});
+   const openTldr=new Set(Array.isArray(s.openTldr)?s.openTldr:[]);for(const d of inner.querySelectorAll('.inline-tldr'))d.open=openTldr.has(d.dataset.tldr);
    const marks=[...inner.querySelectorAll('.search-match')];if(marks[s.currentMatch])marks[s.currentMatch].classList.add('current-match');
    const input=inner.querySelector('.local-search-input');if(input&&typeof s.draft==='string')input.value=s.draft;
    restored=true;
@@ -671,6 +695,6 @@ function restoreView(){
 }
 window.addEventListener('pagehide',captureView);
 window.addEventListener('beforeunload',captureView);
-root.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page){resumePending=null;page=b.dataset.page;q='';searchSubmitted=false;render();window.scrollTo(0,0)}else if(b.hasAttribute('data-theme')){shell.classList.toggle('dark');try{localStorage.setItem('marvin-theme',shell.classList.contains('dark')?'dark':'light')}catch{}}else if(b.hasAttribute('data-updates')){let p=root.querySelector('.updates');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))}else if(b.hasAttribute('data-collapse')){let p=root.querySelector('.sidebar');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))}else if(b.dataset.query){resumePending=null;q=b.dataset.query;searchSubmitted=true;render()}else if(b.dataset.searchDoc!==undefined){detail(Number(b.dataset.searchDoc),null,false,true)}else if(b.hasAttribute('data-next-match')){focusMatch()}else if(b.dataset.hit!==undefined){const h=Number(b.dataset.hit);detail(data.findIndex(d=>d.id===sections[h]?.id),h)}else if(b.dataset.doc!==undefined)detail(Number(b.dataset.doc));else if(b.dataset.favorite!==undefined){e.preventDefault();toggleFavorite(b.dataset.favorite)}else if(b.dataset.openFavorite!==undefined){const item=decodeFavorite(b.dataset.openFavorite),i=data.findIndex(r=>r.id===item?.id);if(i>=0&&favoriteRows(b.dataset.openFavorite).length)detail(i,null,false,false,item.path.length||item.paragraph!==null?b.dataset.openFavorite:null)}else if(b.hasAttribute('data-back')){render();requestAnimationFrame(()=>window.scrollTo(0,lastScroll))}});render();loadData();
+root.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page){resumePending=null;page=b.dataset.page;q='';searchSubmitted=false;render();window.scrollTo(0,0)}else if(b.hasAttribute('data-theme')){shell.classList.toggle('dark');try{localStorage.setItem('marvin-theme',shell.classList.contains('dark')?'dark':'light')}catch{}}else if(b.hasAttribute('data-updates')){let p=root.querySelector('.updates');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))}else if(b.hasAttribute('data-collapse')){let p=root.querySelector('.sidebar');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))}else if(b.dataset.query){resumePending=null;q=b.dataset.query;searchSubmitted=true;render()}else if(b.dataset.searchDoc!==undefined){detail(Number(b.dataset.searchDoc),null,false,true)}else if(b.hasAttribute('data-next-match')){focusMatch()}else if(b.dataset.doc!==undefined)detail(Number(b.dataset.doc));else if(b.dataset.favorite!==undefined){e.preventDefault();toggleFavorite(b.dataset.favorite)}else if(b.dataset.openFavorite!==undefined){const item=decodeFavorite(b.dataset.openFavorite),i=data.findIndex(r=>r.id===item?.id);if(i>=0&&favoriteRows(b.dataset.openFavorite).length)detail(i,null,false,false,item.path.length||item.paragraph!==null?b.dataset.openFavorite:null)}else if(b.hasAttribute('data-back')){returnToResults()}});render();loadData();
 })();
 </script></body></html>
