@@ -232,7 +232,7 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
  left:calc(var(--outline-depth,1)*var(--outline-step) - var(--star-size) - var(--star-gap));
 }
 .document-outline .document-paragraph:has(>.paragraph-number)>.margin-star{
- left:calc(var(--paragraph-indent) + var(--paragraph-inline-pad) - var(--star-size) - var(--star-gap));
+ left:calc(var(--paragraph-indent) - var(--star-size) - var(--star-gap));
 }
 /* Favorite icons remain visible, with contrast-only hover feedback. */
 .document-outline .margin-star{opacity:1;background:transparent;border-radius:0}
