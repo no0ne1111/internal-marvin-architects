@@ -129,6 +129,14 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .document-paragraph .paragraph-summary{justify-self:start;color:var(--law-secondary)}
 .law-section .law-ref{color:var(--law-secondary)}
 @media(max-width:550px){.document-paragraph:has(>.paragraph-number){grid-template-columns:30px minmax(0,1fr);column-gap:8px}.document-outline .outline-chapter{font-size:19px;margin-top:32px}.document-outline .outline-subject{margin-top:24px}.original-content,.document-body{font-size:14px}}
+
+.searchfoot{justify-content:flex-end}
+.result-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.result-toolbar .smalltitle{margin-bottom:0}
+.result-toolbar:has(>.smalltitle:not([hidden])){margin-bottom:11px}
+.result-filter{flex-shrink:0;max-width:60%;min-width:0}
+.result-filter .filter-control{max-width:100%;padding:0}
+.result-filter .rule-filter{color:var(--muted);font-size:12px}
 </style></head>
 <body><div class="shell">
 <aside class="sidebar">
@@ -194,7 +202,7 @@ function scoreHit(s,r,words,phrase){
 }
 function updateSubmit(input){
  const b=input?.closest('form')?.querySelector('.submit');
- if(b)b.disabled=!input.value.trim()&&!ruleFilter;
+ if(b)b.disabled=!input.value.trim();
 }
 function sourceOutline(rows,renderRow,mode){
  let previous=[];
@@ -221,7 +229,7 @@ function matchesQuery(value,terms){
 function filterOptions(){
  const select=inner.querySelector('.rule-filter');
  if(!select)return;
- select.innerHTML='<option value="">Alla regelverk</option>'+data.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.title)+'</option>').join('');
+ select.innerHTML='<option value="">Filtrera</option>'+data.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.title)+'</option>').join('');
  select.value=ruleFilter;
  select.disabled=state!=='ready';
 }
@@ -231,6 +239,7 @@ function entries(){
  inner.closest('.main').classList.toggle('home-idle',idle);
  const heading=inner.querySelector('.smalltitle');
  if(heading){heading.hidden=idle;heading.textContent=page==='saved'?'Dina bokmärken':q.trim()?'Sökresultat för ”'+q+'”':'Regelområden';}
+ const filterBar=inner.querySelector('.result-filter');if(filterBar)filterBar.hidden=idle||page!=='search';
  el.hidden=idle;
  if(idle){el.replaceChildren();return;}
  if(state!=='ready'){el.textContent=state==='loading'?'Hämtar regelbibliotek…':'Regelbiblioteket är inte tillgängligt eller uppdaterat. Använd Boverkets originalkälla.';return}
@@ -275,8 +284,8 @@ async function loadData(){
  filterOptions();entries();
 }
 function render(){inner.closest('.main').classList.remove('home-idle');root.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
-inner.innerHTML='<h1>'+(page==='search'?'Vad söker du efter?':page==='saved'?'Sparade dokument':'Regelbibliotek')+'</h1>'+(page==='saved'?'':'<form class="searchbox"><input placeholder="Sök efter regler, krav eller begrepp..." aria-label="Sök"><div class="searchfoot"><label class="filter filter-control">'+ic('search')+'<select class="rule-filter" aria-label="Filtrera regelverk"></select><span class="filter-chevron">'+ic('right')+'</span></label><button class="submit" type="submit" aria-label="Sök">'+ic('up')+'</button></div></form><div class="suggest">'+['Tillgänglighet','Brandskydd','Dagsljus','Bostäder'].map(s=>'<button data-query="'+(s==='Bostäder'?'bostad':s)+'">'+s+'</button>').join('')+'</div>')+'<div class="smalltitle">'+(page==='saved'?'Dina bokmärken':'Regelområden')+'</div><div class="entries" aria-live="polite"></div>';
-let input=inner.querySelector('input');if(input){filterOptions();const select=inner.querySelector('.rule-filter');if(select)select.onchange=()=>{ruleFilter=select.value;if(searchSubmitted){if(!q.trim()&&!ruleFilter)searchSubmitted=false;entries()}updateSubmit(input)};input.value=q;updateSubmit(input);input.oninput=()=>{if(!input.value.trim()&&searchSubmitted){q='';searchSubmitted=false;entries()}updateSubmit(input)};inner.querySelector('form').onsubmit=e=>{e.preventDefault();q=input.value.trim();searchSubmitted=Boolean(q||ruleFilter);updateSubmit(input);entries()}}entries()}
+inner.innerHTML='<h1>'+(page==='search'?'Vad söker du efter?':page==='saved'?'Sparade dokument':'Regelbibliotek')+'</h1>'+(page==='saved'?'':'<form class="searchbox"><input placeholder="Sök efter regler, krav eller begrepp..." aria-label="Sök"><div class="searchfoot"><button class="submit" type="submit" aria-label="Sök">'+ic('up')+'</button></div></form><div class="suggest">'+['Tillgänglighet','Brandskydd','Dagsljus','Bostäder'].map(s=>'<button data-query="'+(s==='Bostäder'?'bostad':s)+'">'+s+'</button>').join('')+'</div>')+'<div class="result-toolbar"><div class="smalltitle">'+(page==='saved'?'Dina bokmärken':'Regelområden')+'</div>'+(page==='search'?'<div class="result-filter" hidden><label class="filter filter-control"><select class="rule-filter" aria-label="Filtrera regelverk"></select><span class="filter-chevron">'+ic('right')+'</span></label></div>':'')+'</div><div class="entries" aria-live="polite"></div>';
+let input=inner.querySelector('input');if(input){filterOptions();const select=inner.querySelector('.rule-filter');if(select)select.onchange=()=>{ruleFilter=select.value;if(searchSubmitted){if(!q.trim()&&!ruleFilter)searchSubmitted=false;entries()}updateSubmit(input)};input.value=q;updateSubmit(input);input.oninput=()=>{if(!input.value.trim()&&searchSubmitted){q='';ruleFilter='';searchSubmitted=false;filterOptions();entries()}updateSubmit(input)};inner.querySelector('form').onsubmit=e=>{e.preventDefault();q=input.value.trim();searchSubmitted=Boolean(q);updateSubmit(input);entries()}}entries()}
 function originalBody(s){
  if(!Array.isArray(s.reading)||!s.reading.length)return String(s.text||'').split(/\n+/).filter(Boolean).map(t=>'<p>'+esc(t)+'</p>').join('');
  return s.reading.map(b=>{
