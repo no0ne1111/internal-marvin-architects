@@ -186,6 +186,24 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .info-panel{position:absolute;top:57px;right:22px;z-index:20;width:min(320px,calc(100% - 24px));padding:16px 18px;background:var(--field);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px #00000014;color:var(--law-text);line-height:1.55;font-size:12px}
 .info-panel h3{margin:0 0 10px;font-size:14px;color:var(--ink);font-weight:550}
 .info-panel p{margin:0 0 10px}.info-panel p:last-child{margin:0}
+
+/* Favorite controls live outside the document's established text column. */
+.document-outline .chapter-block,.document-outline .subject-block,.document-outline .document-paragraph{position:relative}
+.document-outline .margin-star{position:absolute;left:auto;right:calc(100% + 10px);top:0;width:30px;height:30px;padding:5px;grid-column:auto;grid-row:auto}
+.document-outline .margin-star svg{width:17px;height:17px}
+.document-outline .document-paragraph>.margin-star{top:-3px}
+.document-outline .chapter-block>.margin-star{top:7px}
+.document-outline .subject-block>.margin-star{top:3px}
+.document-outline .chapter-fold>summary{padding-right:0}
+.document-outline .subject-fold>summary{list-style:none;cursor:pointer;min-height:36px;padding:7px 0;border-radius:8px;margin:0;font-size:16px;line-height:1.4}
+.subject-fold>summary::-webkit-details-marker{display:none}
+.subject-fold>summary:hover{color:var(--muted)}
+.subject-fold>summary:focus-visible{outline:2px solid var(--muted);outline-offset:2px}
+.subject-fold[open]>summary .chapter-chevron{transform:rotate(90deg)}
+.subject-block{margin:0 0 8px}
+.subject-content{padding:9px 0 5px}
+.subject-content>.document-paragraph:last-child{margin-bottom:14px}
+@media(max-width:850px){.document-outline .margin-star{right:calc(100% + 1px);width:28px;height:28px}}
 </style></head>
 <body><div class="shell">
 <aside class="sidebar">
@@ -196,9 +214,9 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 <script>
 (()=>{
 const root=document.body,shell=root.querySelector('.shell'),inner=root.querySelector('.inner');
-const icons={info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',book:'<path d="M5 4h13v16H6a2 2 0 0 1-2-2V6a2 2 0 0 1 1-2zM4 16h14M8 8h6"/>',bookmark:'<path d="M6 4h12v17l-6-4-6 4z"/>',file:'<path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10zM13 3v7h7M8 14h8M8 17h5"/>',bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2 6 2 8H4c0-2 2-2 2-8M10 21h4"/>',panel:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',up:'<path d="M12 19V5m-6 6 6-6 6 6"/>',right:'<path d="m9 6 6 6-6 6"/>',back:'<path d="M19 12H5m7-7-7 7 7 7"/>'};
+const icons={star:'<path d="m12 3 2.8 5.7 6.3.9-4.5 4.4 1.1 6.2-5.7-3-5.7 3 1.1-6.2-4.5-4.4 6.3-.9z"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',book:'<path d="M5 4h13v16H6a2 2 0 0 1-2-2V6a2 2 0 0 1 1-2zM4 16h14M8 8h6"/>',bookmark:'<path d="M6 4h12v17l-6-4-6 4z"/>',file:'<path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10zM13 3v7h7M8 14h8M8 17h5"/>',bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2 6 2 8H4c0-2 2-2 2-8M10 21h4"/>',panel:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',up:'<path d="M12 19V5m-6 6 6-6 6 6"/>',right:'<path d="m9 6 6 6-6 6"/>',back:'<path d="M19 12H5m7-7-7 7 7 7"/>'};
 const ic=n=>'<svg aria-hidden="true" viewBox="0 0 24 24">'+icons[n]+'</svg>';
-const nav={search:['search','Sök'],saved:['bookmark','Favoriter']};
+const nav={search:['search','Sök'],saved:['star','Favoriter']};
 root.querySelectorAll('[data-page]').forEach(b=>{let [i,t]=nav[b.dataset.page];b.innerHTML=ic(i)+'<span>'+t+'</span>';b.setAttribute('aria-label',t);b.title=t});
 root.querySelector('[data-theme]').innerHTML=ic('sun')+'<span>Utseende</span>';root.querySelector('[data-theme]').setAttribute('aria-label','Växla utseende');
 root.querySelector('[data-info]').innerHTML=ic('info');root.querySelector('[data-updates]').innerHTML=ic('bell');root.querySelector('[data-collapse]').innerHTML=ic('panel');
@@ -325,9 +343,9 @@ function favoriteRows(key){
  if(!item)return [];
  return sections.filter(s=>s.id===item.id&&item.path.every((part,i)=>hierarchy(s).sourcePath[i]===part)&&(item.paragraph===null||String(s.paragraph||'')===item.paragraph));
 }
-function favoriteButton(key,withText=false){
+function favoriteButton(key,withText=false,margin=false){
  const on=saved.has(key),label=on?'Ta bort från favoriter':'Lägg till i favoriter';
- return '<button class="favorite-toggle'+(withText?' favorite-text':'')+'" data-favorite="'+esc(key)+'" aria-label="'+label+'" aria-pressed="'+on+'" title="'+label+'">'+ic('bookmark')+(withText?'<span>'+label+'</span>':'')+'</button>';
+ return '<button class="favorite-toggle'+(withText?' favorite-text':'')+(margin?' margin-star':'')+'" data-favorite="'+esc(key)+'" aria-label="'+label+'" aria-pressed="'+on+'" title="'+label+'">'+ic('star')+(withText?'<span>'+label+'</span>':'')+'</button>';
 }
 function toggleFavorite(key){
  if(!decodeFavorite(key))return;
@@ -350,22 +368,29 @@ function renderFavorites(){
   const subtitle=[scope,r?.title!==title?r?.title:null,item.id,item.path.length>1?item.path[0]:null].filter(Boolean).join(' · ');
   const available=!!r&&rows.length>0;
   return '<div class="favorite-row"><button class="entry" data-open-favorite="'+esc(key)+'" '+(available?'':'disabled')+'><span class="info"><span>'+esc(title)+'</span><span class="sub">'+esc(subtitle)+(available?'':' · Saknas i aktuell version')+'</span></span>'+ic('right')+'</button>'+favoriteButton(key)+'</div>';
- }).join('')||'<p class="sub">Inga favoriter ännu. Använd bokmärkesikonen vid ett kapitel, avsnitt eller paragraf.</p>';
+ }).join('')||'<p class="sub">Inga favoriter ännu. Använd stjärnan vid ett kapitel, avsnitt eller paragraf.</p>';
 }
 function sourceOutline(rows,renderRow,mode,prefix=[]){
- let previous=prefix;
- return rows.map(({s,i})=>{
-  const h=hierarchy(s),path=h.sourcePath;
-  let common=0;
-  while(common<path.length&&common<previous.length&&path[common]===previous[common])common++;
-  const headings=path.slice(common).map((label,offset)=>{
-   const level=common+offset,chapter=/^\d+\s*kap\./i.test(label);
-   const tag=chapter?'h3':'h4';
-   return '<'+tag+' class="outline-heading '+(chapter?'outline-chapter':'outline-subject')+'" style="--depth:'+Math.min(level,3)+'"><span>'+esc(label)+'</span>'+favoriteButton(favoriteKey(s.id,path.slice(0,level+1)))+'</'+tag+'>';
-  }).join('');
-  previous=path;
-  return headings+renderRow(s,i,h);
- }).join('');
+ function nested(items,path,depth){
+  let html='',i=0;
+  const occurrences=new Map();
+  while(i<items.length){
+   const item=items[i],h=hierarchy(item.s),label=h.sourcePath[depth];
+   if(!label||!path.every((p,j)=>h.sourcePath[j]===p)){
+    html+=renderRow(item.s,item.i,h);i++;continue;
+   }
+   const nextPath=[...path,label];
+   let end=i+1;
+   while(end<items.length&&nextPath.every((p,j)=>hierarchy(items[end].s).sourcePath[j]===p))end++;
+   const key=favoriteKey(item.s.id,nextPath);
+   const occurrence=occurrences.get(key)||0;occurrences.set(key,occurrence+1);
+   const foldId=JSON.stringify([key,occurrence]);
+   html+='<div class="subject-block"><details class="subject-fold" data-section="'+esc(foldId)+'"><summary class="outline-heading outline-subject"><span>'+esc(label)+'</span><span class="chapter-chevron">'+ic('right')+'</span></summary><div class="subject-content">'+nested(items.slice(i,end),nextPath,depth+1)+'</div></details>'+favoriteButton(key,false,true)+'</div>';
+   i=end;
+  }
+  return html;
+ }
+ return nested(rows,prefix,prefix.length);
 }
 function queryTerms(query){
  return [...new Set(norm(query).trim().split(/\s+/).filter(Boolean))].map(w=>/^bost(?:ad|äd)(?:en|er|erna|ens|ers|ernas)?$/.test(w)?['bostad','bostäd']:[w]);
@@ -485,12 +510,12 @@ function chapterGroups(rows){
 function fullDocument(rows,r){
  const paragraphMarkup=(s,i,h)=>{
   const sum=summaryFor(s,r);
-  return '<section class="document-paragraph">'+(h.number?'<h5 class="paragraph-number">'+esc(h.number)+'</h5>':'')+(s.category==='allmant_rad'?'<p class="sub advice-label">Allmänt råd</p>':'')+'<div class="original-content document-body">'+originalBody(s)+'</div>'+'<div class="paragraph-tools">'+favoriteButton(favoriteKey(r.id,h.sourcePath,String(s.paragraph||'')))+(sum?'<button class="paragraph-summary" data-hit="'+i+'">Visa TLDR '+ic('right')+'</button>':'')+'</div>'+paragraphSources(s,r)+'</section>';
+  return '<section class="document-paragraph">'+favoriteButton(favoriteKey(r.id,h.sourcePath,String(s.paragraph||'')),false,true)+(h.number?'<h5 class="paragraph-number">'+esc(h.number)+'</h5>':'')+(s.category==='allmant_rad'?'<p class="sub advice-label">Allmänt råd</p>':'')+'<div class="original-content document-body">'+originalBody(s)+'</div>'+(sum?'<button class="paragraph-summary" data-hit="'+i+'">Visa TLDR '+ic('right')+'</button>':'')+paragraphSources(s,r)+'</section>';
  };
  return '<div class="document-outline">'+chapterGroups(rows).map((group,gi)=>{
   const indexed=group.rows.map(s=>({s,i:sections.indexOf(s)}));
   const chapterId=JSON.stringify([group.key,gi]);
-  return '<div class="chapter-block"><details class="chapter-fold" data-chapter="'+esc(chapterId)+'"><summary class="outline-heading outline-chapter"><span>'+esc(group.label)+'</span><span class="chapter-chevron">'+ic('right')+'</span></summary><div class="chapter-content">'+sourceOutline(indexed,paragraphMarkup,'document',group.prefix)+'</div></details><div class="chapter-favorite">'+favoriteButton(group.key)+'</div></div>';
+  return '<div class="chapter-block"><details class="chapter-fold" data-chapter="'+esc(chapterId)+'"><summary class="outline-heading outline-chapter"><span>'+esc(group.label)+'</span><span class="chapter-chevron">'+ic('right')+'</span></summary><div class="chapter-content">'+sourceOutline(indexed,paragraphMarkup,'document',group.prefix)+'</div></details>'+favoriteButton(group.key,false,true)+'</div>';
  }).join('')+'</div>';
 }
 function highlightRegex(query){
@@ -542,7 +567,7 @@ function applyLocalSearch(query,goToFirst=true){
  clearDocumentMarks();
  const value=String(query||'').trim();documentQuery=value;
  const count=value?markSearchText(value):0;
- if(inner.querySelectorAll)setChapterState(value,inner.querySelectorAll('.chapter-fold'));
+ if(inner.querySelectorAll)setChapterState(value,inner.querySelectorAll('.chapter-fold,.subject-fold'));
  const label=inner.querySelector('.match-count'),jump=inner.querySelector('[data-next-match]');
  if(label)label.textContent=value?(count?count+' markeringar':'Inga textträffar'):'';
  if(jump)jump.disabled=!count;
@@ -581,7 +606,7 @@ function detail(i,hit=null,keepScroll=false,searchMode=false,scopeKey=null,resum
  inner.innerHTML='<div class="detail"><div class="detail-heading"><button class="back-link" data-back title="Tillbaka" aria-label="Tillbaka">'+ic('back')+'</button><h2 class="detail-title">'+esc(chosen?titleFor(chosen,r):headingTitle)+'</h2></div><p class="detail-meta">'+esc(r.title+' · '+r.id+(r.version!==r.id?' · Lydelse t.o.m. '+r.version:'')+(chosen?' · '+hierarchy(chosen).ref:''))+'</p><p>'+r.sources.map(x=>sourceLink(x.url,x.id+(x.corrections?' (rättelseblad)':''))).join(' · ')+'</p><div class="detail-actions">'+favoriteButton(scopeKey||(chosen?favoriteKey(r.id,hierarchy(chosen).sourcePath,String(chosen.paragraph||'')):r.id),true)+(hit!==null||scopeKey?'<button class="entry" data-doc="'+i+'">Visa hela författningen</button>':'')+'</div>'+localSearchMarkup(initialQuery)+(hit===null?fullDocument(rows,r):rows.map(s=>ruleSection(s,r,false)).join(''))+'</div>';
  formatReadingText();
  const matchCount=bindLocalSearch(initialQuery);
- if(!initialQuery&&scopeKey&&inner.querySelectorAll)for(const chapter of inner.querySelectorAll('.chapter-fold'))chapter.open=true;
+ if(!initialQuery&&scopeKey&&inner.querySelectorAll)for(const chapter of inner.querySelectorAll('.chapter-fold,.subject-fold'))chapter.open=true;
  if(resume)return;
  if(!keepScroll){window.scrollTo(0,0);if(searchMode&&matchCount>0){const view=inner.querySelector('.detail');requestAnimationFrame(()=>{if(inner.querySelector('.detail')===view&&activeSearch)focusMatch(true)})}}
 }
@@ -589,10 +614,11 @@ function captureView(){
  if(resumePending)return;
  try{
   const openChapters=[...inner.querySelectorAll('.chapter-fold[open]')].map(el=>el.dataset.chapter);
+  const openSections=[...inner.querySelectorAll('.subject-fold[open]')].map(el=>el.dataset.section);
   const marks=[...inner.querySelectorAll('.search-match')];
   const hitKey=activeDocument&&activeHit!==null&&sections[activeHit]?favoriteKey(activeDocument,hierarchy(sections[activeHit]).sourcePath,String(sections[activeHit].paragraph||'')):null;
   const draft=activeDocument?inner.querySelector('.local-search-input')?.value:inner.querySelector('.searchbox input')?.value;
-  sessionStorage.setItem('marvin-view-v1',JSON.stringify({v:1,page,q,ruleFilter,searchSubmitted,lastScroll,activeDocument,activeScope,hitKey,activeSearch,documentQuery,draft,openChapters,currentMatch:marks.findIndex(m=>m.classList.contains('current-match')),scrollY:window.scrollY,originalOpen:[...inner.querySelectorAll('details.original')].map(d=>d.open)}));
+  sessionStorage.setItem('marvin-view-v1',JSON.stringify({v:1,page,q,ruleFilter,searchSubmitted,lastScroll,activeDocument,activeScope,hitKey,activeSearch,documentQuery,draft,openChapters,openSections,currentMatch:marks.findIndex(m=>m.classList.contains('current-match')),scrollY:window.scrollY,originalOpen:[...inner.querySelectorAll('details.original')].map(d=>d.open)}));
  }catch{}
 }
 function restoreView(){
@@ -606,6 +632,7 @@ function restoreView(){
    detail(i,hit,true,!!s.activeSearch,s.activeScope||null,s);
    const open=new Set(Array.isArray(s.openChapters)?s.openChapters:[]);
    for(const chapter of inner.querySelectorAll('.chapter-fold'))chapter.open=open.has(chapter.dataset.chapter);
+   if(Array.isArray(s.openSections)){const openSections=new Set(s.openSections);for(const section of inner.querySelectorAll('.subject-fold'))section.open=openSections.has(section.dataset.section)}
    const originals=[...inner.querySelectorAll('details.original')];if(Array.isArray(s.originalOpen))originals.forEach((d,j)=>{if(typeof s.originalOpen[j]==='boolean')d.open=s.originalOpen[j]});
    const marks=[...inner.querySelectorAll('.search-match')];if(marks[s.currentMatch])marks[s.currentMatch].classList.add('current-match');
    const input=inner.querySelector('.local-search-input');if(input&&typeof s.draft==='string')input.value=s.draft;
