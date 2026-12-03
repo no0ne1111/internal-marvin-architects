@@ -59,3 +59,7 @@ Godkänd riktning: koncept 04 / contemporary. Modern minimalism, ljust standardl
 - När en författning öppnas från sökresultat, scrolla direkt till första markerade sökträffen i källans ordning. Om ingen textmarkering finns, visa dokumentets början. Behåll tidigare Tillbaka-navigering och nästa träff.
 
 - Sökblocket har samma viewportbaserade centrerade position även efter genomförd sökning; resultat växer nedåt utan att påverka sökblockets position. Rubrik och snabbknappar behåller sin centrering. Tillbaka-knappen i regelvyn förstoras till 44 px klickhöjd, 22 px ikon och 15 px text, vänsterställd som tidigare.
+
+- Favoriter ersätter Sparat. Bokmärkesikoner vid kapitel, underrubriker och enskilda paragrafer sparar avgränsade delar; hela författningar kan fortfarande sparas. Äldre bokmärken i lokal lagring bevaras. Favoriter återöppnar aktuell lydelse av den valda delen; om rubrikvägen ändras och delen inte längre kan identifieras visas den som otillgänglig. Lokal lagring, ingen synk mellan webbläsare.
+- Sökning tolererar accenter (entre/entré) men bevarar skillnaden mellan a/å/ä och o/ö. Samma normalisering används för träffar, relevans och markeringar. Klickbara Menade du-förslag baseras på ord i BFS-korpusen, med avstånd för insättning, borttagning, ersättning och transposition; inga automatiska rättelser. Begränsad stavfelsmodell, inte semantisk AI-sökning.
+- Rubrikernas aktuella sökträff har samma diskreta markering som vanlig sökträff, utan extra kontur.
