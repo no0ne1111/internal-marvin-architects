@@ -23,3 +23,5 @@ Godkänd riktning: koncept 04 / contemporary. Modern minimalism, ljust standardl
 
 ## Startsida – UX-justering
 - Startsidan visar endast centrerad rubrik, sökfält och snabbknappar när sökfältet är tomt. Regelområden finns kvar i Regelverk/Boverket BFS. Sökresultat visas vid inmatning; befintlig söklogik och databasintegration behålls.
+
+- Ta bort ordmärket i sidomenyn och upprepad sidrubrik i huvudytans övre vänstra hörn. Aktiv sida identifieras genom befintlig markering i sidomenyn; knapparna i övre högra hörnet behålls.
