@@ -105,6 +105,30 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .source-links a{color:inherit;text-underline-offset:3px}
 .source-links a:hover{color:var(--ink)}
 .source-amendments{display:block;margin-top:3px}
+
+/* Reading typography: retain the source text and document hierarchy. */
+.shell{--law-text:#363636;--law-heading:#202020;--law-secondary:#686868;--law-reference:#707070}
+.shell.dark{--law-text:#d4d4d4;--law-heading:#f0f0f0;--law-secondary:#b1b1b1;--law-reference:#a3a3a3}
+.document-outline .outline-chapter{color:var(--law-heading);font-size:21px;font-weight:600;line-height:1.35;letter-spacing:-.4px;margin:40px 0 22px}
+.document-outline .outline-subject{color:var(--law-heading);font-size:16px;font-weight:600;line-height:1.45;margin:28px 0 14px}
+.document-outline .document-paragraph{margin:0 0 24px}
+.document-paragraph:has(>.paragraph-number){display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:12px;align-items:start}
+.document-paragraph:has(>.paragraph-number)>:not(.paragraph-number){grid-column:2;min-width:0}
+.document-paragraph>.paragraph-number{grid-column:1;grid-row:1;color:var(--law-heading);font-size:14px;font-weight:600;line-height:1.7;margin:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.original-content,.document-body{color:var(--law-text);font-size:14px;line-height:1.7;overflow-wrap:break-word}
+.original-content .source-block{margin:0 0 .75em}
+.original-content p{margin:0 0 .75em}
+.original-content .source-block>p:last-child{margin-bottom:0}
+.original-content ul,.original-content ol{margin:.5em 0 .85em;padding-left:1.55em}
+.original-content li{margin:.35em 0;padding-left:.2em}
+.original-content li::marker{color:var(--law-secondary);font-variant-numeric:tabular-nums}
+.original-content .numbered-text{padding-left:1.65em;text-indent:-1.65em}
+.original-content .block-heading,.original-content strong,.original-content b{color:var(--law-heading)}
+.original-content .omitted,.original-content .footnote,.advice-label{color:var(--law-secondary)}
+.document-paragraph .paragraph-sources,.law-section .paragraph-sources{margin:10px 0 0;color:var(--law-reference);font-size:11px;line-height:1.55}
+.document-paragraph .paragraph-summary{justify-self:start;color:var(--law-secondary)}
+.law-section .law-ref{color:var(--law-secondary)}
+@media(max-width:550px){.document-paragraph:has(>.paragraph-number){grid-template-columns:30px minmax(0,1fr);column-gap:8px}.document-outline .outline-chapter{font-size:19px;margin-top:32px}.document-outline .outline-subject{margin-top:24px}.original-content,.document-body{font-size:14px}}
 </style></head>
 <body><div class="shell">
 <aside class="sidebar">
@@ -262,6 +286,12 @@ function originalBody(s){
   return '<p>'+esc(b.text)+'</p>';
  }).join('');
 }
+function formatReadingText(){
+ if(!inner.querySelectorAll)return;
+ for(const p of inner.querySelectorAll('.original-content p')){
+  if(!p.closest('li,td,th,dd')&&/^\d{1,3}[.)]\s/.test(p.textContent.trim()))p.classList.add('numbered-text');
+ }
+}
 function paragraphSources(s,r){
  const h=hierarchy(s);
  const sources=Array.isArray(r.sources)?r.sources:[];
@@ -322,6 +352,7 @@ function detail(i,hit=null,keepScroll=false,searchMode=false){
  const rows=hit===null?sections.filter(s=>s.id===r.id):[sections[hit]].filter(s=>s&&s.id===r.id);
  const chosen=hit===null?null:rows[0];
  inner.innerHTML='<div class="detail"><button class="back-link" data-back title="Tillbaka">'+ic('back')+'<span>Tillbaka</span></button><h2 class="detail-title">'+esc(chosen?titleFor(chosen,r):r.title)+'</h2><p class="detail-meta">'+esc(r.title+' · '+r.id+(r.version!==r.id?' · Lydelse t.o.m. '+r.version:'')+(chosen?' · '+hierarchy(chosen).ref:''))+'</p><p class="sub">API-kopia utan egen rättsverkan. Kontrollera original, övergångsbestämmelser och rättelseblad. Figurer och formler visas ännu inte fullständigt.</p><p>'+r.sources.map(x=>sourceLink(x.url,x.id+(x.corrections?' (kontrollera rättelseblad)':''))).join(' · ')+'</p><div class="detail-actions"><button class="entry" data-save="'+i+'">'+ic('bookmark')+' '+(saved.has(r.id)?'Ta bort bokmärke':'Spara dokument')+'</button>'+(hit!==null?'<button class="entry" data-doc="'+i+'">Visa hela författningen</button>':'')+'</div>'+(searchMode?'<div class="match-status"><span>Sökord: <strong>'+esc(q)+'</strong></span><button class="jump-match" data-next-match>Gå till nästa träff '+ic('right')+'</button><span class="sub match-count"></span></div>':'')+(hit===null?fullDocument(rows,r):rows.map(s=>ruleSection(s,r,false)).join(''))+'</div>';
+ formatReadingText();
  if(searchMode){const count=markSearchText();const label=inner.querySelector('.match-count'),jump=inner.querySelector('[data-next-match]');if(label)label.textContent=count?count+' markeringar':'Ingen direkt textmatchning. Träffen kan gälla rubrik eller referens.';if(jump)jump.disabled=!count;}
  if(!keepScroll)window.scrollTo(0,0);
 }
