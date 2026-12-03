@@ -242,20 +242,18 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .document-outline .inline-tldr,.document-outline .paragraph-sources{
  font-size:11px;line-height:1.55;color:var(--law-reference);
 }
-.document-outline .inline-tldr{margin:18px 0 0;min-width:0}
+.document-outline .inline-tldr{margin:28px 0 0;min-width:0}
 .document-outline .inline-tldr>summary.paragraph-summary{display:inline-flex;align-items:center;gap:6px;padding:0;cursor:pointer;list-style:none;color:inherit;font:inherit}
 .inline-tldr>summary::-webkit-details-marker{display:none}
 .inline-tldr>summary:hover{color:var(--ink)}
 .inline-tldr>summary svg{width:12px;height:12px}
 .inline-tldr[open]>summary svg{transform:rotate(90deg)}
-.inline-tldr .tldr-hide,.inline-tldr[open] .tldr-show{display:none}
-.inline-tldr[open] .tldr-hide{display:inline}
-.inline-tldr-body{margin:10px 0 0;color:var(--law-text);font-size:14px;line-height:1.7}
+.inline-tldr-body{margin:16px 0 0;color:var(--law-text);font-size:14px;line-height:1.7}
 .inline-tldr-body ul{padding-left:1.45em;margin:0 0 9px}
 .inline-tldr-body li{margin:4px 0}
 .inline-tldr-body .sub{font-size:11px;color:var(--law-reference);margin:0}
-.document-outline .document-paragraph .paragraph-sources{margin-top:18px}
-.document-outline .inline-tldr+.paragraph-sources{margin-top:8px}
+.document-outline .document-paragraph .paragraph-sources{margin-top:28px}
+.document-outline .inline-tldr+.paragraph-sources{margin-top:12px}
 </style></head>
 <body><div class="shell">
 <aside class="sidebar">
@@ -535,7 +533,7 @@ function inlineSummary(s,r){
  const sum=summaryFor(s,r);
  if(!sum)return '';
  const key=favoriteKey(r.id,hierarchy(s).sourcePath,String(s.paragraph||''));
- return '<details class="inline-tldr" data-tldr="'+esc(key)+'"><summary class="paragraph-summary"><span class="tldr-show">TLDR</span><span class="tldr-hide">TLDR</span>'+ic('right')+'</summary><div class="inline-tldr-body"><ul>'+sum.points.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul><p class="sub">Förenklad beskrivning · '+sourceLink(sum.guide,'Boverkets vägledning')+'</p></div></details>';
+ return '<details class="inline-tldr" data-tldr="'+esc(key)+'"><summary class="paragraph-summary"><span>TLDR</span>'+ic('right')+'</summary><div class="inline-tldr-body"><ul>'+sum.points.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul><p class="sub">Förenklad beskrivning · '+sourceLink(sum.guide,'Boverkets vägledning')+'</p></div></details>';
 }
 function chapterGroups(rows){
  const groups=[];
