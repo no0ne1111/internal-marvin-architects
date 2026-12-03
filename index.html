@@ -102,7 +102,7 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 <body><div class="shell">
 <aside class="sidebar">
 <button class="nav active" data-page="search"></button><button class="nav" data-page="saved"></button>
-<div class="section">Bibliotek</div><button class="nav" data-page="bfs"></button><button class="nav" data-page="guidance"></button><div class="bottom"><button class="nav" data-theme></button></div></aside>
+<div class="bottom"><button class="nav" data-theme></button></div></aside>
 <div class="body"><header class="header"><div class="actions"><button class="iconbtn" data-updates title="Visa eller dölj uppdateringar" aria-label="Uppdateringar" aria-expanded="false"></button><button class="iconbtn" data-collapse title="Visa eller dölj navigation" aria-label="Navigation" aria-expanded="true"></button></div></header>
 <div class="content"><main class="main"><div class="inner"></div></main><aside class="updates" hidden><h3>Uppdateringar</h3><div class="update"><span class="sub">Datakälla</span><br>Boverkets författningssamling<p>Hämtar status…</p></div><div class="update"><span class="sub">Regeländringar</span><br>Hämtar kommande ändringar<p></p></div></aside></div><div class="footer">Hämtar regelbibliotek…</div></div></div>
 <script>
@@ -110,7 +110,7 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 const root=document.body,shell=root.querySelector('.shell'),inner=root.querySelector('.inner');
 const icons={search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',book:'<path d="M5 4h13v16H6a2 2 0 0 1-2-2V6a2 2 0 0 1 1-2zM4 16h14M8 8h6"/>',bookmark:'<path d="M6 4h12v17l-6-4-6 4z"/>',file:'<path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10zM13 3v7h7M8 14h8M8 17h5"/>',bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2 6 2 8H4c0-2 2-2 2-8M10 21h4"/>',panel:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',up:'<path d="M12 19V5m-6 6 6-6 6 6"/>',right:'<path d="m9 6 6 6-6 6"/>',back:'<path d="M19 12H5m7-7-7 7 7 7"/>'};
 const ic=n=>'<svg aria-hidden="true" viewBox="0 0 24 24">'+icons[n]+'</svg>';
-const nav={search:['search','Sök'],saved:['bookmark','Sparat'],bfs:['file','Boverket / BFS'],guidance:['book','Vägledningar']};
+const nav={search:['search','Sök'],saved:['bookmark','Sparat']};
 root.querySelectorAll('[data-page]').forEach(b=>{let [i,t]=nav[b.dataset.page];b.innerHTML=ic(i)+'<span>'+t+'</span>';b.setAttribute('aria-label',t);b.title=t});
 root.querySelector('[data-theme]').innerHTML=ic('sun')+'<span>Utseende</span>';root.querySelector('[data-theme]').setAttribute('aria-label','Växla utseende');
 root.querySelector('[data-updates]').innerHTML=ic('bell');root.querySelector('[data-collapse]').innerHTML=ic('panel');
@@ -196,7 +196,7 @@ function filterOptions(){
 }
 function entries(){
  const el=inner.querySelector('.entries');if(!el)return;
- const idle=page==='search'&&!q.trim();
+ const idle=page==='search'&&!q.trim()&&!ruleFilter;
  inner.closest('.main').classList.toggle('home-idle',idle);
  const heading=inner.querySelector('.smalltitle');
  if(heading){heading.hidden=idle;heading.textContent=page==='saved'?'Dina bokmärken':q.trim()?'Sökresultat för ”'+q+'”':'Regelområden';}
@@ -207,7 +207,8 @@ function entries(){
  const docs=data.map((r,i)=>({r,i})).filter(({r})=>(page!=='saved'||saved.has(r.id))&&(page==='saved'||!ruleFilter||r.id===ruleFilter));
  const matches=s=>matchesQuery(s,terms);
  if(words.length&&page!=='saved'){
-   const allowed=new Map(docs.map(({r})=>[r.id,r]));
+   const reference=norm(q).trim().match(/^bfs\s+(\d{4}:\d+)$/i);
+   const allowed=new Map(docs.filter(({r})=>!reference||norm(r.id)==='bfs '+reference[1]||norm(r.version)==='bfs '+reference[1]).map(({r})=>[r.id,r]));
    const phrase=norm(q).trim().replace(/\s+/g,' ');
    const groups=new Map();
    sections.forEach((s,i)=>{
@@ -242,7 +243,7 @@ async function loadData(){
  root.querySelector('.footer').textContent=state==='ready'?'Boverket · API-kopia utan egen rättsverkan · kontrollera original och övergångsbestämmelser':'Regelbibliotek ej tillgängligt · ingen verifierad aktuell data';
  filterOptions();entries();
 }
-function render(){inner.closest('.main').classList.remove('home-idle');root.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='guidance'){inner.innerHTML='<h1>Vägledningar</h1><p class="sub">Denna källa är ännu inte integrerad.</p>';return;}
+function render(){inner.closest('.main').classList.remove('home-idle');root.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
 inner.innerHTML='<h1>'+(page==='search'?'Vad söker du efter?':page==='saved'?'Sparade dokument':'Regelbibliotek')+'</h1>'+(page==='saved'?'':'<form class="searchbox"><input placeholder="Sök efter regler, krav eller begrepp..." aria-label="Sök"><div class="searchfoot"><label class="filter filter-control">'+ic('search')+'<select class="rule-filter" aria-label="Filtrera regelverk"></select><span class="filter-chevron">'+ic('right')+'</span></label><button class="submit" type="submit" aria-label="Sök">'+ic('up')+'</button></div></form><div class="suggest">'+['Tillgänglighet','Brandskydd','Dagsljus','Bostäder'].map(s=>'<button data-query="'+(s==='Bostäder'?'bostad':s)+'">'+s+'</button>').join('')+'</div>')+'<div class="smalltitle">'+(page==='saved'?'Dina bokmärken':'Regelområden')+'</div><div class="entries" aria-live="polite"></div>';
 let input=inner.querySelector('input');if(input){filterOptions();const select=inner.querySelector('.rule-filter');if(select)select.onchange=()=>{ruleFilter=select.value;entries()};input.value=q;updateSubmit(input);input.oninput=()=>{if(!input.value.trim()&&q){q='';entries()}updateSubmit(input)};inner.querySelector('form').onsubmit=e=>{e.preventDefault();q=input.value.trim();updateSubmit(input);entries()}}entries()}
 function originalBody(s){
@@ -270,7 +271,7 @@ function fullDocument(rows,r){
 function highlightRegex(query){
  const words=[...new Set(queryTerms(query).flat())].sort((a,b)=>b.length-a.length);
  if(!words.length)return null;
- return new RegExp(words.map(w=>w.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g,'\\function detail(i,hit=null,keepScroll=false){')).join('|'),'giu');
+ return new RegExp(words.map(w=>[...w].map(ch=>'\\^$.*+?()[]{}|'.includes(ch)?'\\'+ch:ch).join('')).join('|'),'giu');
 }
 function markSearchText(){
  const pattern=highlightRegex(q);
