@@ -209,8 +209,9 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .document-outline .document-paragraph:has(>.paragraph-number){
  --paragraph-indent:calc(var(--outline-depth,1)*var(--outline-step));
  --paragraph-card-pad:14px;
+ --paragraph-inline-pad:16px;
  isolation:isolate;
- padding:var(--paragraph-card-pad) 16px var(--paragraph-card-pad) calc(var(--paragraph-indent) + 16px);
+ padding:var(--paragraph-card-pad) 16px var(--paragraph-card-pad) calc(var(--paragraph-indent) + var(--paragraph-inline-pad));
  margin:0 0 10px;
 }
 .document-outline .document-paragraph:has(>.paragraph-number)::before{
@@ -222,8 +223,24 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 }
 @media(max-width:550px){
  .document-outline .document-paragraph:has(>.paragraph-number){
-  --paragraph-card-pad:12px;padding-right:10px;padding-left:calc(var(--paragraph-indent) + 10px);
+  --paragraph-card-pad:12px;--paragraph-inline-pad:10px;padding-right:10px;
  }
+}
+
+/* Equal spacing from each star to its own heading or paragraph number. */
+.document-outline .subject-fold>summary>.margin-star{
+ left:calc(var(--outline-depth,1)*var(--outline-step) - var(--star-size) - var(--star-gap));
+}
+.document-outline .document-paragraph:has(>.paragraph-number)>.margin-star{
+ left:calc(var(--paragraph-indent) + var(--paragraph-inline-pad) - var(--star-size) - var(--star-gap));
+}
+/* Reveal all margin stars, including saved ones, only on the associated row. */
+@media(hover:hover) and (pointer:fine){
+ .document-outline .margin-star{opacity:0}
+ .document-outline summary:hover>.margin-star,
+ .document-outline .document-paragraph:hover>.margin-star,
+ .document-outline .margin-star:hover,
+ .document-outline .margin-star:focus-visible{opacity:1}
 }
 </style></head>
 <body><div class="shell">
