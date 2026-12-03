@@ -40,3 +40,11 @@ Godkänd riktning: koncept 04 / contemporary. Modern minimalism, ljust standardl
 - Regelvyns tillbaka-knapp: diskret vänsterställd pil och texten Tillbaka, utan horisontell padding; linjerar med innehållets vänsterkant.
 
 - Officiell BFS-hierarki: sökresultat grupperas per regelområde, sedan kapitel och underrubrik i källans ordning. Visa paragrafnummer och endast källmatchade beskrivande titlar när sådana finns. Full författning visas sammanhängande under källans rubriker med numrerade paragrafer, utan upprepade ämnesrubriker eller enskilda kort. TLDR finns separat i paragrafvyn. Referens: BFS 2024:13, 1 kap. Kontroll, 10–14 §§.
+
+
+## Förenklad navigation, områdessökning och källor
+- Ersätter tidigare sökresultatstruktur: en klickbar rad per regelområde. Ingen upprepning av kapitel eller enskilda paragrafnummer i träfflistan. Textträffar räknas per matchande textavsnitt; rubrik/referensträff utan textmatch visas separat.
+- Dropdown Alla regelverk i sökfältet begränsar sökning och kan även användas för att öppna ett regelområde utan sökord. Sökning på bostad/bostäder stöder vanliga singular- och pluralformer.
+- Hela författningen visas i officiell kapitel- och paragrafordning vid öppning från sökresultat. Sökord markeras i text och rubriker med diskret kontrast och nästa träff-navigering. TLDR-piloter kvarstår.
+- Endast Sök och Sparat i huvudnavigationen; ta bort Regelverk, Bibliotek, Boverket/BFS och Vägledningar som separata sidor. Temaval och övriga kontroller behålls.
+- Varje paragraf, även i TLDR-vyn, har lokal källhänvisning med BFS-nummer, kapitel, paragraf och klickbar länk till original-PDF från importerad metadata. Om ändringsförfattningar finns länkas även dessa; länkningen gäller författningsfamiljen, inte verifierad ändringsproveniens per paragraf. Exakt PDF-sida/ankare återstår att verifiera.
