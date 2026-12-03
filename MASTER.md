@@ -25,3 +25,12 @@ Godkänd riktning: koncept 04 / contemporary. Modern minimalism, ljust standardl
 - Startsidan visar endast centrerad rubrik, sökfält och snabbknappar när sökfältet är tomt. Regelområden finns kvar i Regelverk/Boverket BFS. Sökresultat visas vid inmatning; befintlig söklogik och databasintegration behålls.
 
 - Ta bort ordmärket i sidomenyn och upprepad sidrubrik i huvudytans övre vänstra hörn. Aktiv sida identifieras genom befintlig markering i sidomenyn; knapparna i övre högra hörnet behålls.
+
+
+## UX-pass – sökning och läsvy
+- Enter och sökknappen startar sökningen; ingen automatisk sökning vid varje tangenttryck. Töm sökfältet för att återgå till startsidan.
+- Gruppera sökresultat efter regelområde/BFS; sortera grupper och träffar efter heuristisk relevans. Visa ämnesrubrik, kapitel, paragraf och informationstyp, inte regeltext i träfflistan. Grupper kan fällas ut.
+- Läsning: kortare rubriker, paragrafhänvisningar, tydligare stycken, listor och HTML-tabeller där källan har strukturerad HTML; säker HTML-sanering vid import. Figurer och formler som inte kan återges korrekt hänvisas till originalet. Bibehåll originalkällor och rättslig ansvarsmarkering.
+- TLDR är ett separat förenklat stöd, helst kort punktform med krav, villkor och undantag. Faktisk regeltext ska kunna öppnas. Sex manuellt källkontrollerade pilotbeskrivningar (tillgänglighet och taksäkerhet), visas enbart vid exakt normaliserad textmatch, grundversion och inga registrerade rättelser. Ingen AI-generering eller fullständig sammanfattningstäckning ännu. Vid mismatch visas originalet utan TLDR. För övriga regler visas regeltexten direkt.
+- scripts/test_ux.cjs kör kod- och datatester före publicering. Visuell webbläsarverifiering återstår.
+- Framtida funktion: måttsatta, tekniska diagram där det är pedagogiskt lämpligt (t.ex. dörrpassager, vändmått, ramper, hygienrum och trappor). Skilj bindande mått från exempel på lösningar; varje diagram ska ha paragrafhänvisning, villkor, källa och versionskoppling. Dölj/invalidera vid ändrad lydelse; inga antagna mått. Utred återanvändning av Boverkets egna illustrationer och användningsvillkor först.
