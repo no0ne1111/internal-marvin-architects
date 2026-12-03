@@ -98,6 +98,13 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .search-match{background:#e8d49a;color:#28231c;border-radius:2px;padding:0 1px}
 .dark .search-match{background:#695a36;color:#fff4d1}
 .search-match.current-match{outline:2px solid currentColor;outline-offset:2px}
+
+.paragraph-sources{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap;margin:8px 0 0;font-size:12px;line-height:1.55;color:var(--muted)}
+.source-caption{flex-shrink:0}
+.source-links{min-width:0;overflow-wrap:anywhere}
+.source-links a{color:inherit;text-underline-offset:3px}
+.source-links a:hover{color:var(--ink)}
+.source-amendments{display:block;margin-top:3px}
 </style></head>
 <body><div class="shell">
 <aside class="sidebar">
@@ -213,7 +220,7 @@ function entries(){
    const groups=new Map();
    sections.forEach((s,i)=>{
     const r=allowed.get(s.id);
-    if(!r||!matches(s.heading+' '+s.text+' '+s.paragraph+' '+s.id+' '+r.title+' '+titleFor(s,r)))return;
+    if(!r||(!reference&&!matches(s.heading+' '+s.text+' '+s.paragraph+' '+s.id+' '+r.version+' '+r.title+' '+titleFor(s,r))))return;
     if(!groups.has(r.id))groups.set(r.id,{r,hits:[],textHits:0});
     if(matches(s.text))groups.get(r.id).textHits++;
     groups.get(r.id).hits.push({s,i,score:scoreHit(s,r,words,phrase)});
@@ -255,17 +262,27 @@ function originalBody(s){
   return '<p>'+esc(b.text)+'</p>';
  }).join('');
 }
+function paragraphSources(s,r){
+ const h=hierarchy(s);
+ const sources=Array.isArray(r.sources)?r.sources:[];
+ const base=sources.find(x=>x.id===r.id);
+ const baseLink=sourceLink(base?.url||r.baseSource||(r.version===r.id?r.source:null),[r.id,h.ref].filter(Boolean).join(' · ')+' · Original');
+ const amendments=sources.filter(x=>x.id!==r.id);
+ return '<div class="paragraph-sources"><span class="source-caption">Källa</span><span class="source-links">'+baseLink+
+ (amendments.length?' <span class="source-amendments">Ändringsförfattningar: '+amendments.map(x=>sourceLink(x.url,x.id+(x.corrections?' (kontrollera rättelseblad)':''))).join(' · ')+'</span>':'')+
+ (base?.corrections?' <span class="sub">Kontrollera även rättelseblad.</span>':'')+'</span></div>';
+}
 function ruleSection(s,r,full){
  const h=hierarchy(s),sum=summaryFor(s,r);
  return '<section class="law-section"><h3>'+esc(titleFor(s,r))+'</h3><p class="law-ref">'+esc([h.ref,kind(s),h.chapter].filter(Boolean).join(' · '))+'</p>'+
  (sum?'<div class="tldr"><h4>TLDR · '+esc(sum.title)+'</h4><ul>'+sum.points.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul><p class="sub">Förenklad beskrivning av denna paragraf, inte en fullständig kravlista. '+sourceLink(sum.guide,'Boverkets vägledning')+'</p></div>':(!full?'<p class="sub">Ingen granskad förenklad beskrivning för denna bestämmelse ännu.</p>':''))+
- '<details class="original" '+(full||!sum?'open':'')+'><summary>Faktisk regeltext '+ic('right')+'</summary><div class="original-content">'+originalBody(s)+'</div></details></section>';
+ '<details class="original" '+(full||!sum?'open':'')+'><summary>Faktisk regeltext '+ic('right')+'</summary><div class="original-content">'+originalBody(s)+'</div></details>'+paragraphSources(s,r)+'</section>';
 }
 function fullDocument(rows,r){
  const indexed=rows.map(s=>({s,i:sections.indexOf(s)}));
  return '<div class="document-outline">'+sourceOutline(indexed,(s,i,h)=>{
   const sum=summaryFor(s,r);
-  return '<section class="document-paragraph">'+(h.number?'<h5 class="paragraph-number">'+esc(h.number)+'</h5>':'')+(s.category==='allmant_rad'?'<p class="sub advice-label">Allmänt råd</p>':'')+'<div class="original-content document-body">'+originalBody(s)+'</div>'+(sum?'<button class="paragraph-summary" data-hit="'+i+'">Visa TLDR '+ic('right')+'</button>':'')+'</section>';
+  return '<section class="document-paragraph">'+(h.number?'<h5 class="paragraph-number">'+esc(h.number)+'</h5>':'')+(s.category==='allmant_rad'?'<p class="sub advice-label">Allmänt råd</p>':'')+'<div class="original-content document-body">'+originalBody(s)+'</div>'+(sum?'<button class="paragraph-summary" data-hit="'+i+'">Visa TLDR '+ic('right')+'</button>':'')+paragraphSources(s,r)+'</section>';
  },'document')+'</div>';
 }
 function highlightRegex(query){
