@@ -174,6 +174,13 @@ assert.ok(sections.every(s=>Array.isArray(s.reading)),'Structured reading data m
 for(const s of sections)for(const b of s.reading)if(b.html){
  assert.ok(!/<(?:script|iframe|object|embed|svg|math|template)\b|<[^>]+\son\w+\s*=/i.test(b.html),'Active HTML in reading data');
 }
+const corrected=sections.filter(s=>s.pdfCorrections);
+assert.equal(corrected.length,6,'Six verified standard-reference paragraphs expected');
+assert.equal(corrected.reduce((n,s)=>n+s.pdfCorrections.fixes.length,0),8,'Eight verified PDF hyphens expected');
+for(const s of corrected)for(const fix of s.pdfCorrections.fixes){
+ assert.ok(s.text.includes(fix.original)&&!s.text.includes(fix.api),'Reviewed standard reference missing');
+ assert.ok(ux.originalBody(s).includes(fix.original),'Reviewed standard reference must be visible');
+}
 const sourceAudit=JSON.parse(fs.readFileSync('site/data/audit.json','utf8'));
 assert.equal(sourceAudit.documents.length,catalog.documents.length,'Every family must pass fidelity audit');
 assert.ok(sourceAudit.documents.every(d=>d.result==='pass'));
