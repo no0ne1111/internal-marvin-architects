@@ -63,3 +63,5 @@ Godkänd riktning: koncept 04 / contemporary. Modern minimalism, ljust standardl
 - Favoriter ersätter Sparat. Bokmärkesikoner vid kapitel, underrubriker och enskilda paragrafer sparar avgränsade delar; hela författningar kan fortfarande sparas. Äldre bokmärken i lokal lagring bevaras. Favoriter återöppnar aktuell lydelse av den valda delen; om rubrikvägen ändras och delen inte längre kan identifieras visas den som otillgänglig. Lokal lagring, ingen synk mellan webbläsare.
 - Sökning tolererar accenter (entre/entré) men bevarar skillnaden mellan a/å/ä och o/ö. Samma normalisering används för träffar, relevans och markeringar. Klickbara Menade du-förslag baseras på ord i BFS-korpusen, med avstånd för insättning, borttagning, ersättning och transposition; inga automatiska rättelser. Begränsad stavfelsmodell, inte semantisk AI-sökning.
 - Rubrikernas aktuella sökträff har samma diskreta markering som vanlig sökträff, utan extra kontur.
+
+- Tillbaka-knappen: större fristående pil direkt före huvudtiteln på samma rad, utan textetikett. Klickyta 44 × 44 px, ikon 26 px, tillgängligt namn Tillbaka. Detta ersätter tidigare placering ovanför rubriken.
