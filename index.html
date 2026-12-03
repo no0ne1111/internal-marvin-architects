@@ -80,13 +80,6 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .paragraph-summary:hover{color:var(--ink)}
 .paragraph-summary svg{width:14px;height:14px}
 
-.filter-control{position:relative;min-width:0;max-width:calc(100% - 45px);gap:6px;border-radius:6px}
-.filter-control:hover{background:var(--hover)}
-.rule-filter{appearance:none;min-width:0;max-width:100%;width:auto;background:transparent;color:var(--ink);border:0;padding:4px 20px 4px 2px;cursor:pointer;font:inherit;outline-offset:2px}
-.rule-filter option{color:var(--ink);background:var(--field)}
-.rule-filter:disabled{opacity:.5;cursor:default}
-.filter-chevron{pointer-events:none;position:absolute;right:4px;display:flex;transform:rotate(90deg)}
-.filter-chevron svg{width:13px;height:13px}
 .search-area{padding:14px 8px;gap:12px;margin:0 0 4px}
 .search-area .group-name{font-weight:550}
 .area-count{white-space:nowrap;flex-shrink:0}
@@ -135,9 +128,6 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .result-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .result-toolbar .smalltitle{margin-bottom:0}
 .result-toolbar:has(>.smalltitle:not([hidden])){margin-bottom:11px}
-.result-filter{flex-shrink:0;max-width:60%;min-width:0}
-.result-filter .filter-control{max-width:100%;padding:0}
-.result-filter .rule-filter{color:var(--muted);font-size:12px}
 
 .favorite-toggle{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;gap:8px;width:30px;height:30px;padding:5px;border-radius:7px;color:var(--muted)}
 .favorite-toggle svg{width:17px;height:17px}
@@ -183,9 +173,6 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 @media(max-width:850px){.detail-heading>.back-link{right:calc(100% + 1px);width:28px}.detail-heading>.back-link svg{width:22px;height:22px}.main:not(.search-view):has(.detail){padding-left:34px}}
 
 .body{position:relative}
-.info-panel{position:absolute;top:57px;right:22px;z-index:20;width:min(320px,calc(100% - 24px));padding:16px 18px;background:var(--field);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px #00000014;color:var(--law-text);line-height:1.55;font-size:12px}
-.info-panel h3{margin:0 0 10px;font-size:14px;color:var(--ink);font-weight:550}
-.info-panel p{margin:0 0 10px}.info-panel p:last-child{margin:0}
 
 /* Favorite controls live outside the document's established text column. */
 .document-outline .chapter-block,.document-outline .subject-block,.document-outline .document-paragraph{position:relative}
@@ -209,9 +196,9 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 <body><div class="shell">
 <aside class="sidebar">
 <button class="nav active" data-page="search"></button><button class="nav" data-page="saved"></button>
-<div class="bottom"><button class="nav" data-theme></button></div></aside>
-<div class="body"><header class="header"><div class="actions"><button class="iconbtn" data-info title="Om regelbiblioteket" aria-label="Om regelbiblioteket" aria-expanded="false"></button><button class="iconbtn" data-updates title="Visa eller dölj uppdateringar" aria-label="Uppdateringar" aria-expanded="false"></button><button class="iconbtn" data-collapse title="Visa eller dölj navigation" aria-label="Navigation" aria-expanded="true"></button></div></header>
-<div class="info-panel" hidden><h3>Om regelbiblioteket</h3><p>Regeltexter hämtas från Boverkets API. Originalförfattningarna är rättskällan. Övergångsbestämmelser och rättelseblad kan påverka tillämpningen. Figurer och formler återges inte alltid fullständigt.</p><p>TLDR är förenklade beskrivningar av enskilda paragrafer.</p></div><div class="content"><main class="main"><div class="inner"></div></main><aside class="updates" hidden><h3>Uppdateringar</h3><div class="update"><span class="sub">Datakälla</span><br>Boverkets författningssamling<p>Hämtar status…</p></div><div class="update"><span class="sub">Regeländringar</span><br>Hämtar kommande ändringar<p></p></div></aside></div><div class="footer">Hämtar regelbibliotek…</div></div></div>
+</aside>
+<div class="body"><header class="header"><div class="actions"><button class="iconbtn" data-theme title="Växla utseende" aria-label="Växla utseende"></button><button class="iconbtn" data-updates title="Visa eller dölj uppdateringar" aria-label="Uppdateringar" aria-expanded="false"></button><button class="iconbtn" data-collapse title="Visa eller dölj navigation" aria-label="Navigation" aria-expanded="true"></button></div></header>
+<div class="content"><main class="main"><div class="inner"></div></main><aside class="updates" hidden><h3>Uppdateringar</h3><div class="update"><span class="sub">Datakälla</span><br>Boverkets författningssamling<p>Hämtar status…</p></div><div class="update"><span class="sub">Regeländringar</span><br>Hämtar kommande ändringar<p></p></div></aside></div><div class="footer">Hämtar regelbibliotek…</div></div></div>
 <script>
 (()=>{
 const root=document.body,shell=root.querySelector('.shell'),inner=root.querySelector('.inner');
@@ -219,11 +206,11 @@ const icons={star:'<path d="m12 3 2.8 5.7 6.3.9-4.5 4.4 1.1 6.2-5.7-3-5.7 3 1.1-
 const ic=n=>'<svg aria-hidden="true" viewBox="0 0 24 24">'+icons[n]+'</svg>';
 const nav={search:['search','Sök'],saved:['star','Favoriter']};
 root.querySelectorAll('[data-page]').forEach(b=>{let [i,t]=nav[b.dataset.page];b.innerHTML=ic(i)+'<span>'+t+'</span>';b.setAttribute('aria-label',t);b.title=t});
-root.querySelector('[data-theme]').innerHTML=ic('sun')+'<span>Utseende</span>';root.querySelector('[data-theme]').setAttribute('aria-label','Växla utseende');
-root.querySelector('[data-info]').innerHTML=ic('info');root.querySelector('[data-updates]').innerHTML=ic('bell');root.querySelector('[data-collapse]').innerHTML=ic('panel');
-let data=[],sections=[],catalog=null,state='loading',page='search',saved=new Set(),q='',activeHit=null,activeSearch=false,ruleFilter='',searchSubmitted=false,lastScroll=0,activeDocument=null,activeScope=null,documentQuery='',resumePending=null;
+root.querySelector('[data-theme]').innerHTML=ic('sun');root.querySelector('[data-theme]').setAttribute('aria-label','Växla utseende');
+root.querySelector('[data-updates]').innerHTML=ic('bell');root.querySelector('[data-collapse]').innerHTML=ic('panel');
+let data=[],sections=[],catalog=null,state='loading',page='search',saved=new Set(),q='',activeHit=null,activeSearch=false,searchSubmitted=false,lastScroll=0,activeDocument=null,activeScope=null,documentQuery='',resumePending=null;
 try{saved=new Set(JSON.parse(localStorage.getItem('marvin-bookmarks')||'[]'));shell.classList.toggle('dark',localStorage.getItem('marvin-theme')==='dark')}catch{}
-try{resumePending=JSON.parse(sessionStorage.getItem('marvin-view-v1')||'null');if(resumePending&&resumePending.v===1){page=resumePending.page==='saved'?'saved':'search';q=String(resumePending.q||'');ruleFilter=String(resumePending.ruleFilter||'');searchSubmitted=!!resumePending.searchSubmitted;lastScroll=Number(resumePending.lastScroll)||0}else resumePending=null;window.history.scrollRestoration='manual'}catch{}
+try{resumePending=JSON.parse(sessionStorage.getItem('marvin-view-v1')||'null');if(resumePending&&resumePending.v===1){page=resumePending.page==='saved'?'saved':'search';q=String(resumePending.q||'');searchSubmitted=!!resumePending.searchSubmitted;lastScroll=Number(resumePending.lastScroll)||0}else resumePending=null;window.history.scrollRestoration='manual'}catch{}
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const safeUrl=s=>{try{const u=new URL(s);return u.protocol==='https:'&&['rinfo.boverket.se','www.boverket.se','boverket.se'].includes(u.hostname)?u.href:null}catch{return null}};
 const sourceLink=(url,label)=>safeUrl(url)?'<a href="'+esc(safeUrl(url))+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>':esc(label)+' (länk saknas)';
@@ -400,26 +387,18 @@ function matchesQuery(value,terms){
  const hay=norm(value);
  return terms.every(alts=>alts.some(w=>hay.includes(w)));
 }
-function filterOptions(){
- const select=inner.querySelector('.rule-filter');
- if(!select)return;
- select.innerHTML='<option value="">Filtrera</option>'+data.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.title)+'</option>').join('');
- select.value=ruleFilter;
- select.disabled=state!=='ready';
-}
 function entries(){
  const el=inner.querySelector('.entries');if(!el)return;
  const idle=page==='search'&&!searchSubmitted;
  inner.closest('.main').classList.toggle('search-view',page==='search');
  const heading=inner.querySelector('.smalltitle');
  if(heading){heading.hidden=idle;heading.textContent=page==='saved'?'Dina favoriter':q.trim()?'Sökresultat för ”'+q+'”':'Regelområden';}
- const filterBar=inner.querySelector('.result-filter');if(filterBar)filterBar.hidden=idle||page!=='search';
  el.hidden=idle;
  if(idle){el.replaceChildren();return;}
  if(state!=='ready'){el.textContent=state==='loading'?'Hämtar regelbibliotek…':'Regelbiblioteket är inte tillgängligt eller behöver uppdateras.';return}
  if(page==='saved'){el.innerHTML=renderFavorites();return;}
  const words=norm(q).trim().split(/\s+/).filter(Boolean),terms=queryTerms(q);
- const docs=data.map((r,i)=>({r,i})).filter(({r})=>(page!=='saved'||saved.has(r.id))&&(page==='saved'||!ruleFilter||r.id===ruleFilter));
+ const docs=data.map((r,i)=>({r,i}));
  const matches=s=>matchesQuery(s,terms);
  if(words.length&&page!=='saved'){
    const reference=norm(q).trim().match(/^bfs\s+(\d{4}:\d+)$/i);
@@ -457,12 +436,12 @@ async function loadData(){
  }catch(e){state='error';console.error(e)}
  const panel=root.querySelector('.updates');panel.innerHTML='<h3>Uppdateringar</h3><div class="update"><span class="sub">Datakälla</span><br>Boverkets författningssamling<p>'+ (catalog?'Senast hämtad: '+esc(new Date(catalog.checkedAt).toLocaleString('sv-SE',{timeZone:'Europe/Stockholm'})):'Ingen verifierad synkronisering')+'</p></div>'+(state==='ready'?catalog.upcoming.map(x=>'<div class="update"><span class="sub">Kommande · '+esc(x.effective)+'</span><br>'+esc(x.id)+'<p>'+esc(x.title)+' · '+sourceLink(x.source,'Original')+'</p></div>').join(''):'<p class="sub">Data saknas eller behöver uppdateras.</p>');
  const footer=root.querySelector('.footer');footer.hidden=state==='ready';footer.textContent=state==='ready'?'':'Regelbiblioteket är inte tillgängligt.';
- filterOptions();entries();
+ entries();
  if(state==='ready'&&resumePending)restoreView();
 }
 function render(){activeDocument=null;activeScope=null;documentQuery='';inner.closest('.main').classList.toggle('search-view',page==='search');root.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
-inner.innerHTML='<h1>'+(page==='search'?'Vad söker du efter?':page==='saved'?'Favoriter':'Regelbibliotek')+'</h1>'+(page==='saved'?'':'<form class="searchbox"><input placeholder="Sök efter regler, krav eller begrepp..." aria-label="Sök"><button class="submit" type="submit" aria-label="Sök">'+ic('up')+'</button></form><div class="suggest">'+['Tillgänglighet','Brandskydd','Dagsljus','Bostäder'].map(s=>'<button data-query="'+(s==='Bostäder'?'bostad':s)+'">'+s+'</button>').join('')+'</div>')+'<div class="result-toolbar"><div class="smalltitle">'+(page==='saved'?'Dina favoriter':'Regelområden')+'</div>'+(page==='search'?'<div class="result-filter" hidden><label class="filter filter-control"><select class="rule-filter" aria-label="Filtrera regelverk"></select><span class="filter-chevron">'+ic('right')+'</span></label></div>':'')+'</div><div class="entries" aria-live="polite"></div>';
-let input=inner.querySelector('input');if(input){filterOptions();const select=inner.querySelector('.rule-filter');if(select)select.onchange=()=>{ruleFilter=select.value;if(searchSubmitted){if(!q.trim()&&!ruleFilter)searchSubmitted=false;entries()}updateSubmit(input)};input.value=q;updateSubmit(input);input.oninput=()=>{if(!input.value.trim()&&searchSubmitted){q='';ruleFilter='';searchSubmitted=false;filterOptions();entries()}updateSubmit(input)};inner.querySelector('form').onsubmit=e=>{e.preventDefault();resumePending=null;q=input.value.trim();searchSubmitted=Boolean(q);updateSubmit(input);entries()}}entries()}
+inner.innerHTML='<h1>'+(page==='search'?'Vad söker du efter?':page==='saved'?'Favoriter':'Regelbibliotek')+'</h1>'+(page==='saved'?'':'<form class="searchbox"><input placeholder="Sök efter regler, krav eller begrepp..." aria-label="Sök"><button class="submit" type="submit" aria-label="Sök">'+ic('up')+'</button></form><div class="suggest">'+['Tillgänglighet','Brandskydd','Dagsljus','Bostäder'].map(s=>'<button data-query="'+(s==='Bostäder'?'bostad':s)+'">'+s+'</button>').join('')+'</div>')+'<div class="result-toolbar"><div class="smalltitle">'+(page==='saved'?'Dina favoriter':'Regelområden')+'</div>'+'</div><div class="entries" aria-live="polite"></div>';
+let input=inner.querySelector('input');if(input){input.value=q;updateSubmit(input);input.oninput=()=>{if(!input.value.trim()&&searchSubmitted){q='';searchSubmitted=false;entries()}updateSubmit(input)};inner.querySelector('form').onsubmit=e=>{e.preventDefault();resumePending=null;q=input.value.trim();searchSubmitted=Boolean(q);updateSubmit(input);entries()}}entries()}
 function originalBody(s){
  if(!Array.isArray(s.reading)||!s.reading.length)return String(s.text||'').split(/\n+/).filter(Boolean).map(t=>'<p>'+esc(t)+'</p>').join('');
  return s.reading.map(b=>{
@@ -619,7 +598,7 @@ function captureView(){
   const marks=[...inner.querySelectorAll('.search-match')];
   const hitKey=activeDocument&&activeHit!==null&&sections[activeHit]?favoriteKey(activeDocument,hierarchy(sections[activeHit]).sourcePath,String(sections[activeHit].paragraph||'')):null;
   const draft=activeDocument?inner.querySelector('.local-search-input')?.value:inner.querySelector('.searchbox input')?.value;
-  sessionStorage.setItem('marvin-view-v1',JSON.stringify({v:1,page,q,ruleFilter,searchSubmitted,lastScroll,activeDocument,activeScope,hitKey,activeSearch,documentQuery,draft,openChapters,openSections,currentMatch:marks.findIndex(m=>m.classList.contains('current-match')),scrollY:window.scrollY,originalOpen:[...inner.querySelectorAll('details.original')].map(d=>d.open)}));
+  sessionStorage.setItem('marvin-view-v1',JSON.stringify({v:1,page,q,searchSubmitted,lastScroll,activeDocument,activeScope,hitKey,activeSearch,documentQuery,draft,openChapters,openSections,currentMatch:marks.findIndex(m=>m.classList.contains('current-match')),scrollY:window.scrollY,originalOpen:[...inner.querySelectorAll('details.original')].map(d=>d.open)}));
  }catch{}
 }
 function restoreView(){
@@ -647,6 +626,6 @@ function restoreView(){
 }
 window.addEventListener('pagehide',captureView);
 window.addEventListener('beforeunload',captureView);
-root.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page){resumePending=null;page=b.dataset.page;q='';ruleFilter='';searchSubmitted=false;render();window.scrollTo(0,0)}else if(b.hasAttribute('data-theme')){shell.classList.toggle('dark');try{localStorage.setItem('marvin-theme',shell.classList.contains('dark')?'dark':'light')}catch{}}else if(b.hasAttribute('data-info')){const panel=root.querySelector('.info-panel');panel.hidden=!panel.hidden;b.setAttribute('aria-expanded',String(!panel.hidden))}else if(b.hasAttribute('data-updates')){let p=root.querySelector('.updates');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))}else if(b.hasAttribute('data-collapse')){let p=root.querySelector('.sidebar');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))}else if(b.dataset.query){resumePending=null;q=b.dataset.query;searchSubmitted=true;render()}else if(b.dataset.searchDoc!==undefined){detail(Number(b.dataset.searchDoc),null,false,true)}else if(b.hasAttribute('data-next-match')){focusMatch()}else if(b.dataset.hit!==undefined){const h=Number(b.dataset.hit);detail(data.findIndex(d=>d.id===sections[h]?.id),h)}else if(b.dataset.doc!==undefined)detail(Number(b.dataset.doc));else if(b.dataset.favorite!==undefined){toggleFavorite(b.dataset.favorite)}else if(b.dataset.openFavorite!==undefined){const item=decodeFavorite(b.dataset.openFavorite),i=data.findIndex(r=>r.id===item?.id);if(i>=0&&favoriteRows(b.dataset.openFavorite).length)detail(i,null,false,false,item.path.length||item.paragraph!==null?b.dataset.openFavorite:null)}else if(b.hasAttribute('data-back')){render();requestAnimationFrame(()=>window.scrollTo(0,lastScroll))}});render();loadData();
+root.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page){resumePending=null;page=b.dataset.page;q='';searchSubmitted=false;render();window.scrollTo(0,0)}else if(b.hasAttribute('data-theme')){shell.classList.toggle('dark');try{localStorage.setItem('marvin-theme',shell.classList.contains('dark')?'dark':'light')}catch{}}else if(b.hasAttribute('data-updates')){let p=root.querySelector('.updates');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))}else if(b.hasAttribute('data-collapse')){let p=root.querySelector('.sidebar');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))}else if(b.dataset.query){resumePending=null;q=b.dataset.query;searchSubmitted=true;render()}else if(b.dataset.searchDoc!==undefined){detail(Number(b.dataset.searchDoc),null,false,true)}else if(b.hasAttribute('data-next-match')){focusMatch()}else if(b.dataset.hit!==undefined){const h=Number(b.dataset.hit);detail(data.findIndex(d=>d.id===sections[h]?.id),h)}else if(b.dataset.doc!==undefined)detail(Number(b.dataset.doc));else if(b.dataset.favorite!==undefined){toggleFavorite(b.dataset.favorite)}else if(b.dataset.openFavorite!==undefined){const item=decodeFavorite(b.dataset.openFavorite),i=data.findIndex(r=>r.id===item?.id);if(i>=0&&favoriteRows(b.dataset.openFavorite).length)detail(i,null,false,false,item.path.length||item.paragraph!==null?b.dataset.openFavorite:null)}else if(b.hasAttribute('data-back')){render();requestAnimationFrame(()=>window.scrollTo(0,lastScroll))}});render();loadData();
 })();
 </script></body></html>
