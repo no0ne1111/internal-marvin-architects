@@ -1,0 +1,42 @@
+name: BFS sync and publish
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - scripts/build_bfs.py
+      - .github/workflows/bfs-publish.yml
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: bfs-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build verified-scope BFS dataset
+        run: |
+          mkdir -p site
+          cp index.html site/
+          python3 scripts/build_bfs.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish site
+        id: deployment
+        uses: actions/deploy-pages@v4
