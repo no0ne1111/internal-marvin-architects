@@ -227,13 +227,15 @@ function suggestQuery(query){
    return word;
   }
   if(key.length<4||[...dict.keys()].some(w=>w.startsWith(key)))return word;
-  let best=null,score=Infinity,frequency=0;
+  let best=null,score=Infinity,frequency=0,transposed=false;
   const limit=key.length>=7?2:1;
   for(const [candidate,entry] of dict){
    if(Math.abs(candidate.length-key.length)>limit)continue;
    const distance=editDistance(key,candidate);
    if(distance>limit)continue;
-   if(distance<score||(distance===score&&entry.count>frequency)){best=entry.word;score=distance;frequency=entry.count}
+   const diff=[...key].map((ch,i)=>ch===candidate[i]?-1:i).filter(i=>i>=0);
+   const swap=key.length===candidate.length&&diff.length===2&&diff[1]===diff[0]+1&&key[diff[0]]===candidate[diff[1]]&&key[diff[1]]===candidate[diff[0]];
+   if(distance<score||(distance===score&&(Number(swap)>Number(transposed)||(swap===transposed&&entry.count>frequency)))){best=entry.word;score=distance;frequency=entry.count;transposed=swap}
   }
   if(best){changed=true;return best}
   return word;
@@ -517,6 +519,7 @@ function focusMatch(first=false){
  if(previous>=0)marks[previous].classList.remove('current-match');
  const next=marks[first?0:(previous+1)%marks.length];
  next.classList.add('current-match');
+ const folded=next.closest?.('details');if(folded)folded.open=true;
  next.scrollIntoView({block:'center',inline:'nearest',behavior:first?'instant':'smooth'});
  return true;
 }
