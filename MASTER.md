@@ -65,3 +65,5 @@ Godkänd riktning: koncept 04 / contemporary. Modern minimalism, ljust standardl
 - Rubrikernas aktuella sökträff har samma diskreta markering som vanlig sökträff, utan extra kontur.
 
 - Tillbaka-knappen: större fristående pil direkt före huvudtiteln på samma rad, utan textetikett. Klickyta 44 × 44 px, ikon 26 px, tillgängligt namn Tillbaka. Detta ersätter tidigare placering ovanför rubriken.
+
+- Varje öppnat regelområde och favoritdel har egen sökruta inom den visade texten, med sticky placering så den är tillgänglig vid scroll. Globalt sökord fylls i vid öppning från resultat; lokalt sökord ändrar inte den globala sökningen. Enter/sökknapp markerar nya träffar och går till första; nästa träff navigerar vidare. Töm fältet för att rensa markeringar. Accenttolerans är gemensam. Stavningsförslag prioriterar omkastning av intilliggande bokstäver vid lika avstånd för att åtgärda tidigare testfel.
