@@ -550,7 +550,8 @@ function paragraphSources(s,r){
  const amendments=sources.filter(x=>x.id!==r.id);
  return '<div class="paragraph-sources"><span class="source-caption">Källa</span><span class="source-links">'+baseLink+
  (amendments.length?' <span class="source-amendments">Ändringsförfattningar: '+amendments.map(x=>sourceLink(x.url,x.id+(x.corrections?' (rättelseblad)':''))).join(' · ')+'</span>':'')+
- (base?.corrections?' <span class="sub">Rättelseblad finns.</span>':'')+'</span></div>';
+ (base?.corrections?' <span class="sub">Rättelseblad finns.</span>':'')+
+ (s.pdfCorrections?' <span class="source-amendments">'+sourceLink(s.pdfCorrections.url+'#page='+s.pdfCorrections.page,'Kontrollerad mot original · s. '+s.pdfCorrections.page)+'</span>':'')+'</span></div>';
 }
 function inlineSummary(s,r){
  const sum=summaryFor(s,r);
