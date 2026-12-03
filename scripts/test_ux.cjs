@@ -1,0 +1,61 @@
+// Smoke-test the actual inline UI against the generated dataset without a browser.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const html=fs.readFileSync('site/index.html','utf8');
+const catalog=JSON.parse(fs.readFileSync('site/data/catalog.json','utf8'));
+const sections=JSON.parse(fs.readFileSync('site/data/search.json','utf8'));
+const code=html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+assert.ok(code,'Inline application script missing');
+new vm.Script(code);
+const marker='});render();loadData();\n})();';
+assert.ok(code.includes(marker),'Application bootstrap changed');
+const make=()=>({innerHTML:'',textContent:'',hidden:false,value:'',classList:{toggle(){},remove(){}},setAttribute(){},replaceChildren(){this.innerHTML=''}});
+const results=make(),heading=make(),input=make(),form=make(),submit=make(),main=make(),shell=make(),inner=make(),button=make();
+input.closest=()=>form;
+form.querySelector=()=>submit;
+inner.closest=()=>main;
+inner.querySelector=s=>({'.entries':results,'.smalltitle':heading,'input':input,'form':form,'.detail':null}[s]||null);
+const root={querySelector:s=>({'.shell':shell,'.inner':inner}[s]||button),querySelectorAll:()=>[],addEventListener(){}};
+const context=vm.createContext({document:{body:root},window:{scrollY:0,scrollTo(){}},console,localStorage:{getItem(){return null}},requestAnimationFrame:fn=>fn(),URL,Intl});
+new vm.Script(code.replace(marker,"});globalThis.ux={render,entries,detail,summaryFor,reviewedSummaries,hierarchy,setData:(m,s)=>{data=m.documents;sections=s;state='ready'},getQuery:()=>q,setPage:p=>{page=p;q=''}};\n})();")).runInContext(context);
+const ux=context.ux;
+ux.setData(catalog,sections);
+ux.render();
+assert.equal(results.hidden,true,'Idle start must hide catalog');
+assert.equal(submit.disabled,true,'Empty search must disable submit');
+const term=catalog.documents[0].id;
+input.value=term;input.oninput();
+assert.equal(ux.getQuery(),'','Typing must not submit');
+assert.equal(submit.disabled,false);
+form.onsubmit({preventDefault(){}});
+assert.equal(ux.getQuery(),term);
+assert.equal(results.hidden,false);
+assert.ok(results.innerHTML.includes('class="result-group"'),'Results must be grouped');
+assert.ok(results.innerHTML.includes('data-hit='),'Search must return hits');
+input.value='';input.oninput();
+assert.equal(results.hidden,true,'Clearing must restore idle home');
+ux.setPage('library');ux.render();
+assert.ok(results.innerHTML.includes('data-doc='),'Library must retain catalog');
+const i=sections.findIndex(s=>s.id===catalog.documents[0].id);
+ux.detail(0,i);
+assert.ok(inner.innerHTML.includes('Faktisk regeltext'));
+assert.ok(inner.innerHTML.includes('original-content'));
+const sample=ux.reviewedSummaries[0];
+const synthetic={id:sample.id,paragraph:sample.paragraph,category:'foreskrift',text:sample.expected};
+const source={id:sample.id,version:sample.id,sources:[]};
+assert.ok(ux.summaryFor(synthetic,source),'Exact reviewed text should show summary');
+assert.equal(ux.summaryFor({...synthetic,text:sample.expected+' Ändring.'},source),null);
+assert.equal(ux.summaryFor(synthetic,{...source,version:'BFS 2099:1'}),null);
+assert.equal(ux.summaryFor(synthetic,{...source,sources:[{corrections:['rättelse']}]}),null);
+assert.ok(sections.every(s=>Array.isArray(s.reading)),'Structured reading data missing');
+for(const s of sections)for(const b of s.reading)if(b.kind==='html'){
+ assert.ok(!/<(?:script|iframe|object|embed|svg|math|template)\b|<[^>]+\son\w+\s*=/i.test(b.html),'Active HTML in reading data');
+}
+const matched=sections.filter(s=>ux.summaryFor(s,catalog.documents.find(d=>d.id===s.id)));
+console.log('UX smoke tests passed. Structured sections:',sections.length);
+console.log('Reviewed TLDR text matches:',matched.length,matched.map(s=>s.id+' '+s.paragraph).join(', '));
+for(const pilot of ux.reviewedSummaries){
+ const candidate=sections.find(s=>s.id===pilot.id&&String(s.paragraph)===pilot.paragraph&&s.category==='foreskrift');
+ if(!candidate||!ux.summaryFor(candidate,catalog.documents.find(d=>d.id===pilot.id)))console.log('TLDR safely withheld:',pilot.id,pilot.paragraph,candidate?'text/version mismatch':'paragraph not found');
+}
