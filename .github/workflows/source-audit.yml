@@ -1,0 +1,58 @@
+name: Full source verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [audit/full-source-fidelity]
+    paths:
+      - .github/workflows/source-audit.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify every source block
+        run: |
+          mkdir -p site
+          cp index.html site/
+          python3 scripts/build_bfs.py
+          python3 scripts/audit_bfs.py
+          node scripts/test_ux.cjs
+      - name: Fetch official source PDFs for independent review
+        if: always()
+        run: |
+          mkdir -p originals
+          python3 - <<'PY'
+          import json, pathlib, urllib.request, time
+          p=pathlib.Path("site/data/catalog.json")
+          if not p.exists():
+              raise SystemExit("Catalog unavailable")
+          for r in json.loads(p.read_text())["documents"]:
+              for src in r["sources"]:
+                  name=src["id"].replace(" ","").replace(":","-")+".pdf"
+                  url=src["url"]
+                  for i in range(3):
+                      try:
+                          req=urllib.request.Request(url,headers={"User-Agent":"Arkitektur-Databas/1.0"})
+                          with urllib.request.urlopen(req,timeout=60) as response:
+                              data=response.read()
+                          if not data.startswith(b"%PDF-"):
+                              raise ValueError("Invalid PDF")
+                          pathlib.Path("originals",name).write_bytes(data)
+                          print(name,len(data),flush=True)
+                          break
+                      except Exception:
+                          if i==2: raise
+                          time.sleep(2**i)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-source-verification
+          path: |
+            site/
+            originals/
+            scripts/
+          retention-days: 7
