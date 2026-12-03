@@ -57,3 +57,5 @@ Godkänd riktning: koncept 04 / contemporary. Modern minimalism, ljust standardl
 - Kompakt sökfält på en rad: sökknappen vertikalt centrerad till höger om textinmatningen, bibehållen bredd och rundning. Total höjd 55 px.
 
 - När en författning öppnas från sökresultat, scrolla direkt till första markerade sökträffen i källans ordning. Om ingen textmarkering finns, visa dokumentets början. Behåll tidigare Tillbaka-navigering och nästa träff.
+
+- Sökblocket har samma viewportbaserade centrerade position även efter genomförd sökning; resultat växer nedåt utan att påverka sökblockets position. Rubrik och snabbknappar behåller sin centrering. Tillbaka-knappen i regelvyn förstoras till 44 px klickhöjd, 22 px ikon och 15 px text, vänsterställd som tidigare.
