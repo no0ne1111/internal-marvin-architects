@@ -179,6 +179,7 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .chapter-favorite{position:absolute;top:7px;right:0}
 .chapter-content{padding:0 0 14px}
 .chapter-content>.outline-subject:first-child{margin-top:12px}
+@media(min-width:851px) and (max-width:1050px){.main:has(.detail){padding-left:56px}}
 @media(max-width:850px){.detail-heading>.back-link{right:calc(100% + 1px);width:28px}.detail-heading>.back-link svg{width:22px;height:22px}.main:not(.search-view):has(.detail){padding-left:34px}}
 </style></head>
 <body><div class="shell">
@@ -384,7 +385,7 @@ function entries(){
  const filterBar=inner.querySelector('.result-filter');if(filterBar)filterBar.hidden=idle||page!=='search';
  el.hidden=idle;
  if(idle){el.replaceChildren();return;}
- if(state!=='ready'){el.textContent=state==='loading'?'Hämtar regelbibliotek…':'Regelbiblioteket är inte tillgängligt eller uppdaterat. Använd Boverkets originalkälla.';return}
+ if(state!=='ready'){el.textContent=state==='loading'?'Hämtar regelbibliotek…':'Regelbiblioteket är inte tillgängligt eller behöver uppdateras.';return}
  if(page==='saved'){el.innerHTML=renderFavorites();return;}
  const words=norm(q).trim().split(/\s+/).filter(Boolean),terms=queryTerms(q);
  const docs=data.map((r,i)=>({r,i})).filter(({r})=>(page!=='saved'||saved.has(r.id))&&(page==='saved'||!ruleFilter||r.id===ruleFilter));
@@ -423,8 +424,8 @@ async function loadData(){
   if(!Number.isFinite(age)||age>24*3600000||age< -300000||m.upcoming.some(x=>x.effective<=today))throw Error('Datamängden behöver synkroniseras');
   data=m.documents;sections=s;spellingWords=null;state='ready';
  }catch(e){state='error';console.error(e)}
- const panel=root.querySelector('.updates');panel.innerHTML='<h3>Uppdateringar</h3><div class="update"><span class="sub">Datakälla</span><br>Boverkets författningssamling<p>'+ (catalog?'Senast hämtad: '+esc(new Date(catalog.checkedAt).toLocaleString('sv-SE',{timeZone:'Europe/Stockholm'})):'Ingen verifierad synkronisering')+'</p></div>'+(state==='ready'?catalog.upcoming.map(x=>'<div class="update"><span class="sub">Kommande · '+esc(x.effective)+'</span><br>'+esc(x.id)+'<p>'+esc(x.title)+' · '+sourceLink(x.source,'Original')+'</p></div>').join(''):'<p class="sub">Data inte tillgänglig eller inaktuell. Kontrollera originalkällan.</p>');
- root.querySelector('.footer').textContent=state==='ready'?'Boverket · API-kopia utan egen rättsverkan · kontrollera original och övergångsbestämmelser':'Regelbibliotek ej tillgängligt · ingen verifierad aktuell data';
+ const panel=root.querySelector('.updates');panel.innerHTML='<h3>Uppdateringar</h3><div class="update"><span class="sub">Datakälla</span><br>Boverkets författningssamling<p>'+ (catalog?'Senast hämtad: '+esc(new Date(catalog.checkedAt).toLocaleString('sv-SE',{timeZone:'Europe/Stockholm'})):'Ingen verifierad synkronisering')+'</p></div>'+(state==='ready'?catalog.upcoming.map(x=>'<div class="update"><span class="sub">Kommande · '+esc(x.effective)+'</span><br>'+esc(x.id)+'<p>'+esc(x.title)+' · '+sourceLink(x.source,'Original')+'</p></div>').join(''):'<p class="sub">Data saknas eller behöver uppdateras.</p>');
+ const footer=root.querySelector('.footer');footer.hidden=state==='ready';footer.textContent=state==='ready'?'':'Regelbiblioteket är inte tillgängligt.';
  filterOptions();entries();
  if(state==='ready'&&resumePending)restoreView();
 }
@@ -453,13 +454,13 @@ function paragraphSources(s,r){
  const baseLink=sourceLink(base?.url||r.baseSource||(r.version===r.id?r.source:null),[r.id,h.ref].filter(Boolean).join(' · ')+' · Original');
  const amendments=sources.filter(x=>x.id!==r.id);
  return '<div class="paragraph-sources"><span class="source-caption">Källa</span><span class="source-links">'+baseLink+
- (amendments.length?' <span class="source-amendments">Ändringsförfattningar: '+amendments.map(x=>sourceLink(x.url,x.id+(x.corrections?' (kontrollera rättelseblad)':''))).join(' · ')+'</span>':'')+
- (base?.corrections?' <span class="sub">Kontrollera även rättelseblad.</span>':'')+'</span></div>';
+ (amendments.length?' <span class="source-amendments">Ändringsförfattningar: '+amendments.map(x=>sourceLink(x.url,x.id+(x.corrections?' (rättelseblad)':''))).join(' · ')+'</span>':'')+
+ (base?.corrections?' <span class="sub">Rättelseblad finns.</span>':'')+'</span></div>';
 }
 function ruleSection(s,r,full){
  const h=hierarchy(s),sum=summaryFor(s,r);
  return '<section class="law-section"><h3>'+esc(titleFor(s,r))+'</h3><p class="law-ref">'+esc([h.ref,kind(s),h.chapter].filter(Boolean).join(' · '))+'</p>'+
- (sum?'<div class="tldr"><h4>TLDR · '+esc(sum.title)+'</h4><ul>'+sum.points.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul><p class="sub">Förenklad beskrivning av denna paragraf, inte en fullständig kravlista. '+sourceLink(sum.guide,'Boverkets vägledning')+'</p></div>':(!full?'<p class="sub">Ingen granskad förenklad beskrivning för denna bestämmelse ännu.</p>':''))+
+ (sum?'<div class="tldr"><h4>TLDR · '+esc(sum.title)+'</h4><ul>'+sum.points.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul><p class="sub">Förenklad beskrivning · '+sourceLink(sum.guide,'Boverkets vägledning')+'</p></div>':'')+
  '<details class="original" '+(full||!sum?'open':'')+'><summary>Faktisk regeltext '+ic('right')+'</summary><div class="original-content">'+originalBody(s)+'</div></details>'+paragraphSources(s,r)+'</section>';
 }
 function chapterGroups(rows){
@@ -483,7 +484,7 @@ function fullDocument(rows,r){
  };
  return '<div class="document-outline">'+chapterGroups(rows).map((group,gi)=>{
   const indexed=group.rows.map(s=>({s,i:sections.indexOf(s)}));
-  const chapterId=JSON.stringify([group.key,gi]);
+  const chapterId=group.key;
   return '<div class="chapter-block"><details class="chapter-fold" data-chapter="'+esc(chapterId)+'"><summary class="outline-heading outline-chapter"><span>'+esc(group.label)+'</span><span class="chapter-chevron">'+ic('right')+'</span></summary><div class="chapter-content">'+sourceOutline(indexed,paragraphMarkup,'document',group.prefix)+'</div></details><div class="chapter-favorite">'+favoriteButton(group.key)+'</div></div>';
  }).join('')+'</div>';
 }
@@ -572,9 +573,10 @@ function detail(i,hit=null,keepScroll=false,searchMode=false,scopeKey=null,resum
  const headingTitle=scope?.path.at(-1)||r.title;
  const chosen=hit===null?null:rows[0];
  const initialQuery=resume?String(resume.documentQuery||''):searchMode?q:'';
- inner.innerHTML='<div class="detail"><div class="detail-heading"><button class="back-link" data-back title="Tillbaka" aria-label="Tillbaka">'+ic('back')+'</button><h2 class="detail-title">'+esc(chosen?titleFor(chosen,r):headingTitle)+'</h2></div><p class="detail-meta">'+esc(r.title+' · '+r.id+(r.version!==r.id?' · Lydelse t.o.m. '+r.version:'')+(chosen?' · '+hierarchy(chosen).ref:''))+'</p><p class="sub">API-kopia utan egen rättsverkan. Kontrollera original, övergångsbestämmelser och rättelseblad. Figurer och formler visas ännu inte fullständigt.</p><p>'+r.sources.map(x=>sourceLink(x.url,x.id+(x.corrections?' (kontrollera rättelseblad)':''))).join(' · ')+'</p><div class="detail-actions">'+favoriteButton(scopeKey||(chosen?favoriteKey(r.id,hierarchy(chosen).sourcePath,String(chosen.paragraph||'')):r.id),true)+(hit!==null||scopeKey?'<button class="entry" data-doc="'+i+'">Visa hela författningen</button>':'')+'</div>'+localSearchMarkup(initialQuery)+(hit===null?fullDocument(rows,r):rows.map(s=>ruleSection(s,r,false)).join(''))+'</div>';
+ inner.innerHTML='<div class="detail"><div class="detail-heading"><button class="back-link" data-back title="Tillbaka" aria-label="Tillbaka">'+ic('back')+'</button><h2 class="detail-title">'+esc(chosen?titleFor(chosen,r):headingTitle)+'</h2></div><p class="detail-meta">'+esc(r.title+' · '+r.id+(r.version!==r.id?' · Lydelse t.o.m. '+r.version:'')+(chosen?' · '+hierarchy(chosen).ref:''))+'</p><p>'+r.sources.map(x=>sourceLink(x.url,x.id+(x.corrections?' (rättelseblad)':''))).join(' · ')+'</p><div class="detail-actions">'+favoriteButton(scopeKey||(chosen?favoriteKey(r.id,hierarchy(chosen).sourcePath,String(chosen.paragraph||'')):r.id),true)+(hit!==null||scopeKey?'<button class="entry" data-doc="'+i+'">Visa hela författningen</button>':'')+'</div>'+localSearchMarkup(initialQuery)+(hit===null?fullDocument(rows,r):rows.map(s=>ruleSection(s,r,false)).join(''))+'</div>';
  formatReadingText();
  const matchCount=bindLocalSearch(initialQuery);
+ if(!initialQuery&&scopeKey&&inner.querySelectorAll)for(const chapter of inner.querySelectorAll('.chapter-fold'))chapter.open=true;
  if(resume)return;
  if(!keepScroll){window.scrollTo(0,0);if(searchMode&&matchCount>0){const view=inner.querySelector('.detail');requestAnimationFrame(()=>{if(inner.querySelector('.detail')===view&&activeSearch)focusMatch(true)})}}
 }
