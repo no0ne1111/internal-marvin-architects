@@ -7,6 +7,7 @@ import urllib.parse
 import urllib.request
 from datetime import date, datetime
 from html.parser import HTMLParser
+from html import escape
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -86,6 +87,93 @@ def block_text(block):
     out.append(plain(p.get("fotnot")))
     return [s for s in out if s]
 
+class ReadingHTML(HTMLParser):
+    """Preserve text structure but never copy active HTML or remote resources."""
+    ALLOWED = {"p", "div", "br", "ul", "ol", "li", "dl", "dt", "dd", "b", "strong",
+               "i", "em", "u", "sub", "sup", "table", "thead", "tbody", "tfoot",
+               "tr", "td", "th", "caption", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6", "hr"}
+    VOID = {"br", "hr"}
+    BLOCKED = {"script", "style", "iframe", "object", "embed", "svg", "math", "template"}
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+        self.stack = []
+        self.blocked = []
+    def handle_starttag(self, tag, attrs):
+        if self.blocked:
+            if tag in self.BLOCKED:
+                self.blocked.append(tag)
+            return
+        if tag in self.BLOCKED:
+            self.blocked.append(tag)
+            return
+        if tag == "img":
+            self.parts.append('<span>[Bild – se originalförfattningen]</span>')
+            return
+        if tag not in self.ALLOWED:
+            return
+        safe = []
+        for key, value in attrs:
+            if (tag in {"td", "th"} and key in {"colspan", "rowspan"} or tag == "ol" and key == "start" or tag == "li" and key == "value") and value and re.fullmatch(r"[1-9][0-9]{0,2}", value):
+                safe.append(f' {key}="{value}"')
+        self.parts.append("<" + tag + "".join(safe) + ">")
+        if tag not in self.VOID:
+            self.stack.append(tag)
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in self.VOID and tag != "img":
+            self.handle_endtag(tag)
+    def handle_endtag(self, tag):
+        if self.blocked:
+            if tag == self.blocked[-1]:
+                self.blocked.pop()
+            return
+        if tag not in self.stack:
+            return
+        while self.stack:
+            current = self.stack.pop()
+            self.parts.append("</" + current + ">")
+            if current == tag:
+                break
+    def handle_data(self, data):
+        if not self.blocked:
+            self.parts.append(escape(data, quote=False))
+    def result(self):
+        self.close()
+        while self.stack:
+            self.parts.append("</" + self.stack.pop() + ">")
+        return "".join(self.parts)
+
+def reading_html(value):
+    if not isinstance(value, str) or not value.strip():
+        return ""
+    parser = ReadingHTML()
+    parser.feed(value)
+    return parser.result()
+
+def reading_blocks(block):
+    p = block.get("egenskaper") or {}
+    if p.get("upphavdAv"):
+        return []
+    out = []
+    for key in ("rubrik", "beskrivning", "asciiMath"):
+        value = plain(p.get(key))
+        if value:
+            out.append({"kind": "heading" if key == "rubrik" else "text", "text": value})
+    if block.get("format") == "html":
+        raw = block.get("data")
+        formatted = reading_html(raw)
+        if formatted.strip():
+            out.append({"kind": "html", "html": formatted})
+    elif block.get("data") and block.get("format"):
+        out.append({"kind": "omitted", "text": "Figur, formel eller annat originalmaterial – se originalförfattningen."})
+    for child in block.get("delblock") or []:
+        out.extend(reading_blocks(child))
+    footnote = plain(p.get("fotnot"))
+    if footnote:
+        out.append({"kind": "footnote", "text": footnote})
+    return out
+
 def index_sections(node, trail=(), paragraph="", out=None):
     if out is None:
         out = []
@@ -98,9 +186,11 @@ def index_sections(node, trail=(), paragraph="", out=None):
     paragraph = p.get("paragraf") or paragraph
     blocks = node.get("block") or []
     texts = [s for b in blocks for s in block_text(b)]
+    reading = [s for b in blocks for s in reading_blocks(b)]
     if texts:
         out.append({"paragraph": paragraph, "heading": " / ".join(trail),
-                    "category": node.get("kategori"), "text": "\n".join(texts)})
+                    "category": node.get("kategori"), "text": "\n".join(texts),
+                    "reading": reading})
     for child in node.get("underavsnitt") or []:
         index_sections(child, trail, paragraph, out)
     return out
