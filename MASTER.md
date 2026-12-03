@@ -53,3 +53,5 @@ Godkänd riktning: koncept 04 / contemporary. Modern minimalism, ljust standardl
 - Sökfältet behåller centrerad position vid val av kategori på startsidan. Resultat visas först vid Enter, sökknapp eller snabbknapp. En kategori kan sökas utan fritext. Filterändringar efter genomförd sökning uppdaterar resultatet direkt.
 
 - Sökfältet innehåller enbart textinmatning och sökknapp. Ta bort Alla regelverk. Kategorifiltret Filtrera visas först tillsammans med sökresultaten, inte på startsidan. Detta ersätter tidigare kategorival i själva sökfältet. Sök på regelområdets namn eller BFS-nummer för att öppna ett regelområde.
+
+- Kompakt sökfält på en rad: sökknappen vertikalt centrerad till höger om textinmatningen, bibehållen bredd och rundning. Total höjd 55 px.
