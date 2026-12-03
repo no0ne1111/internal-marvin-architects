@@ -36,3 +36,5 @@ Godkänd riktning: koncept 04 / contemporary. Modern minimalism, ljust standardl
 - Framtida funktion: måttsatta, tekniska diagram där det är pedagogiskt lämpligt (t.ex. dörrpassager, vändmått, ramper, hygienrum och trappor). Skilj bindande mått från exempel på lösningar; varje diagram ska ha paragrafhänvisning, villkor, källa och versionskoppling. Dölj/invalidera vid ändrad lydelse; inga antagna mått. Utred återanvändning av Boverkets egna illustrationer och användningsvillkor först.
 
 - Sökresultatens kategorier: inga separeringslinjer; 4 px mellan grupper och befintlig rundad hover-markering.
+
+- Regelvyns tillbaka-knapp: diskret vänsterställd pil och texten Tillbaka, utan horisontell padding; linjerar med innehållets vänsterkant.
