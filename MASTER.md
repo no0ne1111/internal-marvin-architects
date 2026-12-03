@@ -87,3 +87,5 @@ Godkänd riktning: koncept 04 / contemporary. Modern minimalism, ljust standardl
 - Test av paragrafkort: varje numrerad paragraf i dokumentvyn får en diskret bakgrund (#282828 mörkt, #f6f6f5 ljust), 10 px rundning, 14 px vertikal padding och 10 px mellanrum. Kortet följer hierarkins indrag; favoritstjärnan ligger kvar i den gemensamma vänstermarginalen och centreras mot första raden. Kapitel, sektionsrubriker och ingress får inga kort. Ingen ändring av regeltext eller söklogik.
 
 - Favoritstjärnor följer nu respektive kapitelrubrik, sektionsrubrik och paragrafnummer med samma avstånd (10 px från knappens kant på desktop). Detta ersätter gemensam vänstermarginal för stjärnorna. Samtliga stjärnor i dokumentvyn, även sparade, visas endast vid hover över respektive rad/kort eller tangentbordsfokus. Touch-enheter behåller synliga kontroller. Ingen ändring av favoritdata eller dokumenthierarki.
+
+- Favoritstjärnor är åter permanent synliga. Hover ändrar endast ikonens färg/kontrast, utan bakgrundsplatta. Befintliga individuella textindrag, stjärnornas placering och favoritfunktion behålls. Ersätter tidigare hover-only-beslut.
