@@ -78,3 +78,6 @@ Godkänd riktning: koncept 04 / contemporary. Modern minimalism, ljust standardl
 - Kapitel och underliggande ämnesrubriker är individuellt utfällbara. Global och lokal sökning öppnar automatiskt endast grupper med sökmarkeringar i rubriken eller underliggande regeltext; övriga avsnitt kan öppnas manuellt. Samtliga paragrafer inom ett öppnat avsnitt finns kvar i originalordning. Favoritvyer öppnas utvecklade utan sökord.
 - Favoritkontroller använder stjärnikon istället för bokmärke. Kapitel, ämnesrubriker och paragrafer får en stjärna i vänstermarginalen utanför textkolumnen, vertikalt i linje med respektive rubrik eller paragrafnummer. Tom stjärna = ej favorit, fylld = favorit. Paragrafernas tidigare favoritknapp under brödtext/TLDR tas bort. Befintliga favoritnycklar och lokal lagring bevaras.
 - Omladdning sparar även individuellt öppnade ämnesavsnitt, utöver kapitel och tidigare vyinställningar.
+
+- Ta bort Filtrera från sökresultaten, inklusive filterlogik och sparat filterval. Alla matchande regelområden visas; lokal sökning inom författning behålls.
+- Ta bort informationsikonen och dess panel. Flytta Utseende från sidomenyn till ikonraden i övre högra hörnet, före notisklockan, som enbart solikon. Befintligt temaval och sparad inställning behålls. Detta ersätter tidigare beslut om informationspanelen och kategorifiltret.
