@@ -131,7 +131,7 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 
 .favorite-toggle{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;gap:8px;width:30px;height:30px;padding:5px;border-radius:7px;color:var(--muted)}
 .favorite-toggle svg{width:17px;height:17px}
-.favorite-toggle:hover{background:var(--hover);color:var(--ink)}
+.favorite-toggle:hover{background:transparent;color:var(--ink)}
 .favorite-toggle[aria-pressed="true"]{color:var(--ink)}
 .favorite-toggle[aria-pressed="true"] svg{fill:currentColor}
 .favorite-text{width:auto;height:auto;min-height:34px;padding:7px 10px}
@@ -234,14 +234,9 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .document-outline .document-paragraph:has(>.paragraph-number)>.margin-star{
  left:calc(var(--paragraph-indent) + var(--paragraph-inline-pad) - var(--star-size) - var(--star-gap));
 }
-/* Reveal all margin stars, including saved ones, only on the associated row. */
-@media(hover:hover) and (pointer:fine){
- .document-outline .margin-star{opacity:0}
- .document-outline summary:hover>.margin-star,
- .document-outline .document-paragraph:hover>.margin-star,
- .document-outline .margin-star:hover,
- .document-outline .margin-star:focus-visible{opacity:1}
-}
+/* Favorite icons remain visible, with contrast-only hover feedback. */
+.document-outline .margin-star{opacity:1;background:transparent;border-radius:0}
+.document-outline .margin-star:hover{background:transparent;color:var(--ink)}
 </style></head>
 <body><div class="shell">
 <aside class="sidebar">
