@@ -60,6 +60,10 @@ assert.ok(inner.innerHTML.includes('class="chapter-fold"'),'Full document must h
 assert.ok(inner.innerHTML.includes('class="subject-fold"'),'Full document must have collapsible subjects');
 assert.ok(!/<details class="subject-fold"[^>]*\sopen\b/.test(inner.innerHTML),'Subject markup starts collapsed');
 assert.ok(inner.innerHTML.includes('class="favorite-toggle margin-star"'),'Document favorites must use margin stars');
+assert.ok(inner.innerHTML.includes('style="--outline-depth:1"'),'Subject indentation missing');
+assert.ok(inner.innerHTML.includes('class="document-paragraph" style="--outline-depth:2"'),'Paragraph must be indented below subject');
+assert.ok(html.includes('summary>.margin-star{top:50%;transform:translateY(-50%)}'),'Heading stars must align to actual row center');
+assert.ok(html.includes('e.preventDefault();toggleFavorite(b.dataset.favorite)'),'Favorite click must not toggle section');
 assert.ok(!inner.innerHTML.includes('class="paragraph-tools"'),'Favorite must not occupy a row below paragraph text');
 assert.ok(html.includes("saved:['star','Favoriter']"),'Favorites nav uses star icon');
 assert.ok(html.includes("setChapterState(value,inner.querySelectorAll('.chapter-fold,.subject-fold'))"),'Both chapter and subject fold states update on search');
