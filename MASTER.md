@@ -51,3 +51,5 @@ Godkänd riktning: koncept 04 / contemporary. Modern minimalism, ljust standardl
 
 - Läsbarhetspass: separat neutral färghierarki för regeltext, rubriker, paragrafnummer och källor i båda teman. Paragrafnummer i vänsterkolumn, konsekvent textkolumn, hängande indrag för numrerade textstycken, tydligare kapitel- och ämnesavstånd. Ändrar inte regeltexternas lydelse.
 - Sökfältet behåller centrerad position vid val av kategori på startsidan. Resultat visas först vid Enter, sökknapp eller snabbknapp. En kategori kan sökas utan fritext. Filterändringar efter genomförd sökning uppdaterar resultatet direkt.
+
+- Sökfältet innehåller enbart textinmatning och sökknapp. Ta bort Alla regelverk. Kategorifiltret Filtrera visas först tillsammans med sökresultaten, inte på startsidan. Detta ersätter tidigare kategorival i själva sökfältet. Sök på regelområdets namn eller BFS-nummer för att öppna ett regelområde.
