@@ -20,3 +20,6 @@ Godkänd riktning: koncept 04 / contemporary. Modern minimalism, ljust standardl
 - Datamängd äldre än 24 timmar eller med passerat ikraftträdandedatum för kommande ändring blockeras i gränssnittet.
 - GitHub Pages tidigare branch-publicering verifierad av användaren; egen domän ej verifierad. Nästa steg: byt Pages-källa, kör BFS sync and publish och verifiera data och sökning i publicerad sida.
 - Ej produktionsklar för projektering. Originalförfattningar är rättsligt styrande.
+
+## Startsida – UX-justering
+- Startsidan visar endast centrerad rubrik, sökfält och snabbknappar när sökfältet är tomt. Regelområden finns kvar i Regelverk/Boverket BFS. Sökresultat visas vid inmatning; befintlig söklogik och databasintegration behålls.
