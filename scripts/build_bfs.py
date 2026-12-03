@@ -1,4 +1,5 @@
 """Build the initial BFS dataset for GitHub Pages. No third-party dependencies."""
+import base64
 import hashlib
 import json
 import re
@@ -79,7 +80,9 @@ def block_text(block):
     p = block.get("egenskaper") or {}
     if p.get("upphavdAv"):
         return []
-    out = [plain(p.get(k)) for k in ("rubrik", "beskrivning", "asciiMath")]
+    out = [plain(p.get(k)) for k in ("rubrik", "beskrivning")]
+    if isinstance(p.get("asciiMath"),str):
+        out.append(p["asciiMath"])
     if block.get("format") == "html":
         out.append(plain(block.get("data")))
     for child in block.get("delblock") or []:
@@ -151,48 +154,140 @@ def reading_html(value):
     parser.feed(value)
     return parser.result()
 
-def reading_blocks(block):
+def image_block(block, assets):
+    p = block.get("egenskaper") or {}
+    match = re.fullmatch(r"data:image/png;base64,\s*([A-Za-z0-9+/=\s]+)", block.get("data") or "")
+    if not match:
+        raise ValueError("Unsupported figure encoding; manual source review required")
+    raw = base64.b64decode(re.sub(r"\s+", "", match[1]), validate=True)
+    if not raw.startswith(b"\x89PNG\r\n\x1a\n") or raw[-12:] != b"\x00\x00\x00\x00IEND\xaeB\x60\x82":
+        raise ValueError("Invalid source PNG")
+    name = hashlib.sha256(raw).hexdigest()+".png"
+    assets.mkdir(parents=True, exist_ok=True)
+    (assets/name).write_bytes(raw)
+    width, height = p.get("bredd"), p.get("hojd")
+    if not all(isinstance(v,int) and not isinstance(v,bool) and v>0 for v in (width,height)):
+        raise ValueError("Missing or invalid source figure dimensions")
+    return {"kind":"image","src":"data/figures/"+name,"width":width,"height":height,
+            "alt":plain(p.get("beskrivning")) or plain(p.get("rubrik")) or "Figur ur Boverkets författning"}
+
+def text_property(key, p):
+    value = p.get(key)
+    if key == "asciiMath":
+        return {"kind":"text","text":value} if isinstance(value,str) and value.strip() else None
+    t = plain(value)
+    if not t:
+        return None
+    return {"kind":"heading" if key=="rubrik" else "footnote" if key=="fotnot" else "text",
+            "text":t,"html":reading_html(value)}
+
+def cell_fragment(blocks):
+    html = []
+    for b in blocks:
+        if b["kind"] not in {"html","heading","text","footnote"}:
+            raise ValueError("Unexpected content in table cell")
+        tag = "p"
+        body = b.get("html") or escape(b.get("text",""),quote=False)
+        html.append("<"+tag+">"+body+"</"+tag+">")
+    return "".join(html)
+
+def table_block(block, assets):
+    p = block.get("egenskaper") or {}
+    rows = block.get("delblock") or []
+    if not rows or block.get("data") or len(rows)!=p.get("hojd"):
+        raise ValueError("Invalid table row structure")
+    width=p.get("bredd")
+    if not isinstance(width,int) or width<1:
+        raise ValueError("Missing table column count")
+    result = ["<table><tbody>"]
+    occupied=set()
+    for ri,row in enumerate(rows):
+        if row.get("typ")!="rad" or row.get("data") or row.get("egenskaper"):
+            raise ValueError("Unexpected table row data")
+        result.append("<tr>")
+        ci=0
+        for cell in row.get("delblock") or []:
+            if cell.get("typ")!="cell":
+                raise ValueError("Invalid table cell")
+            cp=cell.get("egenskaper") or {}
+            if cp.get("upphavdAv"):
+                raise ValueError("Repealed cell requires table review")
+            while (ri,ci) in occupied:
+                ci+=1
+            rs,cs=cp.get("radspann",1),cp.get("kolumnspann",1)
+            if not all(isinstance(n,int) and n>=1 for n in (rs,cs)) or ri+rs>len(rows) or ci+cs>width:
+                raise ValueError("Invalid table cell spans")
+            for r in range(ri,ri+rs):
+                for col in range(ci,ci+cs):
+                    if (r,col) in occupied:
+                        raise ValueError("Overlapping table cells")
+                    occupied.add((r,col))
+            tag="th" if cp.get("tabellhuvud") else "td"
+            attrs=(f' rowspan="{rs}"' if rs>1 else "")+(f' colspan="{cs}"' if cs>1 else "")
+            if tag=="th" and cp.get("headerScope") in {"row","col","rowgroup","colgroup"}:
+                attrs+=' scope="'+cp["headerScope"]+'"'
+            result.append("<"+tag+attrs+">"+cell_fragment(reading_blocks(cell,assets))+"</"+tag+">")
+            ci+=cs
+        if any((ri,col) not in occupied for col in range(width)):
+            raise ValueError("Table row has missing cells")
+        result.append("</tr>")
+    result.append("</tbody></table>")
+    return {"kind":"table","html":"".join(result),"rows":len(rows),"columns":width}
+
+def reading_blocks(block, assets):
     p = block.get("egenskaper") or {}
     if p.get("upphavdAv"):
         return []
-    out = []
-    for key in ("rubrik", "beskrivning", "asciiMath"):
-        value = plain(p.get(key))
-        if value:
-            out.append({"kind": "heading" if key == "rubrik" else "text", "text": value})
-    if block.get("format") == "html":
-        raw = block.get("data")
-        formatted = reading_html(raw)
+    typ=block.get("typ")
+    if typ not in {"text","rubrik","listpunkt","figur","formel","tabell","rad","cell"}:
+        raise ValueError("Unknown source block type: "+str(typ))
+    out=[v for k in ("rubrik","beskrivning","asciiMath") if (v:=text_property(k,p))]
+    fmt=block.get("format")
+    if typ=="tabell":
+        out.append(table_block(block,assets))
+    elif fmt=="base64" and typ in {"figur","formel"}:
+        out.append(image_block(block,assets))
+    elif fmt=="html":
+        raw=block.get("data")
+        formatted=reading_html(raw)
         if formatted.strip():
-            out.append({"kind": "html", "html": formatted})
-    elif block.get("data") and block.get("format"):
-        out.append({"kind": "omitted", "text": "Figur, formel eller annat originalmaterial – se originalförfattningen."})
-    for child in block.get("delblock") or []:
-        out.extend(reading_blocks(child))
-    footnote = plain(p.get("fotnot"))
-    if footnote:
-        out.append({"kind": "footnote", "text": footnote})
+            out.append({"kind":"html","html":formatted,**({"role":"listpunkt"} if typ=="listpunkt" else {})})
+    else:
+        raise ValueError("Unsupported source block format: "+str(fmt))
+    if typ!="tabell":
+        for child in block.get("delblock") or []:
+            out.extend(reading_blocks(child,assets))
+    if (v:=text_property("fotnot",p)):
+        out.append(v)
     return out
 
-def index_sections(node, trail=(), paragraph="", out=None):
+def index_sections(node, assets, trail=(), paragraph="", out=None, division=""):
     if out is None:
-        out = []
-    p = node.get("egenskaper") or {}
+        out=[]
+    p=node.get("egenskaper") or {}
     if p.get("upphavdAv"):
         return out
-    heading = plain(p.get("rubrik"))
+    heading=plain(p.get("rubrik"))
     if heading:
-        trail = (*trail, heading)
-    paragraph = p.get("paragraf") or paragraph
-    blocks = node.get("block") or []
-    texts = [s for b in blocks for s in block_text(b)]
-    reading = [s for b in blocks for s in reading_blocks(b)]
-    if texts:
-        out.append({"paragraph": paragraph, "heading": " / ".join(trail),
-                    "category": node.get("kategori"), "text": "\n".join(texts),
-                    "reading": reading})
+        trail=(*trail,heading)
+    paragraph=p.get("paragraf") or paragraph
+    blocks=node.get("block") or []
+    texts=[s for b in blocks for s in block_text(b)]
+    reading=[s for b in blocks for s in reading_blocks(b,assets)]
+    if (note:=text_property("fotnot",p)):
+        texts.append(note["text"])
+        reading.append(note)
+    if texts or reading:
+        # Keep identifiers used by favorites stable; division is a separate source heading.
+        out.append({"paragraph":paragraph,"heading":" / ".join(trail),
+                    "category":node.get("kategori"),"text":"\n".join(texts),
+                    "reading":reading,**({"division":division} if division else {})})
+    current_division=division
     for child in node.get("underavsnitt") or []:
-        index_sections(child, trail, paragraph, out)
+        label=plain((child.get("egenskaper") or {}).get("rubrik"))
+        if re.match(r"^AVDELNING\s+[IVXLCDM]+\.",label,re.I):
+            current_division=label
+        index_sections(child,assets,trail,paragraph,out,current_division)
     return out
 
 def write(path, value):
@@ -219,7 +314,7 @@ def main():
         doc = get(BASE+"/"+urllib.parse.quote(selected["id"],safe="")+"/innehall?filter=fulltext")
         if not isinstance(doc,dict) or not doc.get("underavsnitt"):
             raise ValueError(f"{family}: invalid fulltext")
-        sections = index_sections(doc)
+        sections = index_sections(doc, out/"figures")
         if not sections or not any(s["paragraph"] for s in sections):
             raise ValueError(f"{family}: empty searchable sections")
         filename = "BFS"+family.replace(":","-")+".json"
