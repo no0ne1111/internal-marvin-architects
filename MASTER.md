@@ -38,3 +38,5 @@ Godkänd riktning: koncept 04 / contemporary. Modern minimalism, ljust standardl
 - Sökresultatens kategorier: inga separeringslinjer; 4 px mellan grupper och befintlig rundad hover-markering.
 
 - Regelvyns tillbaka-knapp: diskret vänsterställd pil och texten Tillbaka, utan horisontell padding; linjerar med innehållets vänsterkant.
+
+- Officiell BFS-hierarki: sökresultat grupperas per regelområde, sedan kapitel och underrubrik i källans ordning. Visa paragrafnummer och endast källmatchade beskrivande titlar när sådana finns. Full författning visas sammanhängande under källans rubriker med numrerade paragrafer, utan upprepade ämnesrubriker eller enskilda kort. TLDR finns separat i paragrafvyn. Referens: BFS 2024:13, 1 kap. Kontroll, 10–14 §§.
