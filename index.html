@@ -489,7 +489,7 @@ function fullDocument(rows,r){
  };
  return '<div class="document-outline">'+chapterGroups(rows).map((group,gi)=>{
   const indexed=group.rows.map(s=>({s,i:sections.indexOf(s)}));
-  const chapterId=group.key;
+  const chapterId=JSON.stringify([group.key,gi]);
   return '<div class="chapter-block"><details class="chapter-fold" data-chapter="'+esc(chapterId)+'"><summary class="outline-heading outline-chapter"><span>'+esc(group.label)+'</span><span class="chapter-chevron">'+ic('right')+'</span></summary><div class="chapter-content">'+sourceOutline(indexed,paragraphMarkup,'document',group.prefix)+'</div></details><div class="chapter-favorite">'+favoriteButton(group.key)+'</div></div>';
  }).join('')+'</div>';
 }
@@ -570,7 +570,7 @@ function focusMatch(first=false){
 }
 function detail(i,hit=null,keepScroll=false,searchMode=false,scopeKey=null,resume=null){
  const r=data[i];if(!r||state!=='ready')return;
- if(!inner.querySelector('.detail'))lastScroll=window.scrollY;
+ if(!resume&&!inner.querySelector('.detail'))lastScroll=window.scrollY;
  activeHit=hit;activeSearch=searchMode;activeDocument=r.id;activeScope=scopeKey;
  inner.closest('.main').classList.remove('search-view');
  const rows=scopeKey?favoriteRows(scopeKey).filter(s=>s.id===r.id):hit===null?sections.filter(s=>s.id===r.id):[sections[hit]].filter(s=>s&&s.id===r.id);
@@ -612,6 +612,7 @@ function restoreView(){
    restored=true;
   }
  }
+ lastScroll=Number(s.lastScroll)||0;
  if(!restored){const input=inner.querySelector('.searchbox input');if(input&&typeof s.draft==='string'&&!s.activeDocument){input.value=s.draft;updateSubmit(input)}}
  const view=inner.querySelector('.detail');
  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(inner.querySelector('.detail')===view)window.scrollTo(0,Math.max(0,Number(s.scrollY)||0))}));
