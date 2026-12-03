@@ -15,7 +15,12 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .updates{width:240px;flex-shrink:0;padding:20px 15px;border-left:1px solid var(--line)}.updates h3{font-size:13px;font-weight:550;margin:0 0 25px}.update{margin-bottom:24px;font-size:12px;line-height:1.5}.update p{font-size:11px;color:var(--muted);margin:5px 0}.detail{line-height:1.8}.detail h2{font-size:25px;font-weight:450;letter-spacing:-.8px;line-height:1.2}a{color:inherit;text-underline-offset:4px}.footer{font-size:10px;color:var(--muted);padding:12px 22px}
 @media(max-width:850px){.sidebar{width:53px;padding:17px 7px}.wordmark{font-size:0;padding:6px 4px 20px}.wordmark:before{content:'m.';font-size:23px}.wordmark span,.nav span,.section{display:none}.nav{justify-content:center;padding:9px}.updates{width:185px;padding:14px 12px}.main{padding:25px 14px}h1{font-size:25px}.header{padding:0 12px}}
 @media(max-width:550px){.content{flex-direction:column}.updates{width:100%;border-left:0;border-top:1px solid var(--line)}.main{padding:16px 14px}h1{margin-top:20px}.footer{padding:12px}}
-.law-section{border-top:1px solid var(--line);margin-top:24px;padding-top:16px}.law-section h3{font-size:15px;font-weight:550;line-height:1.45;margin:0 0 6px}.law-section p{overflow-wrap:anywhere}</style></head>
+.law-section{border-top:1px solid var(--line);margin-top:24px;padding-top:16px}.law-section h3{font-size:15px;font-weight:550;line-height:1.45;margin:0 0 6px}.law-section p{overflow-wrap:anywhere}
+.main.home-idle{display:flex;align-items:center;justify-content:center}
+.main.home-idle .inner{width:100%;margin:0 auto}
+.main.home-idle h1{text-align:center;margin:0 0 25px}
+.main.home-idle .suggest{justify-content:center;margin:15px 0 0}
+</style></head>
 <body><div class="shell">
 <aside class="sidebar"><div class="wordmark">marvin<span> / internal</span></div>
 <button class="nav active" data-page="search"></button><button class="nav" data-page="library"></button><button class="nav" data-page="saved"></button>
@@ -39,6 +44,12 @@ const sourceLink=(url,label)=>safeUrl(url)?'<a href="'+esc(safeUrl(url))+'" targ
 const norm=s=>String(s??'').toLocaleLowerCase('sv-SE').normalize('NFC');
 function entries(){
  const el=inner.querySelector('.entries');if(!el)return;
+ const idle=page==='search'&&!q.trim();
+ inner.closest('.main').classList.toggle('home-idle',idle);
+ const heading=inner.querySelector('.smalltitle');
+ if(heading){heading.hidden=idle;heading.textContent=page==='saved'?'Dina bokmärken':q.trim()?'Sökresultat':'Regelområden';}
+ el.hidden=idle;
+ if(idle){el.replaceChildren();return;}
  if(state!=='ready'){el.textContent=state==='loading'?'Hämtar regelbibliotek…':'Regelbiblioteket är inte tillgängligt eller uppdaterat. Använd Boverkets originalkälla.';return}
  const words=norm(q).trim().split(/\s+/).filter(Boolean);
  const docs=data.map((r,i)=>({r,i})).filter(({r})=>page!=='saved'||saved.has(r.id));
@@ -65,11 +76,12 @@ async function loadData(){
  root.querySelector('.footer').textContent=state==='ready'?'Boverket · API-kopia utan egen rättsverkan · kontrollera original och övergångsbestämmelser':'Regelbibliotek ej tillgängligt · ingen verifierad aktuell data';
  entries();
 }
-function render(){root.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));root.querySelector('.breadcrumb').textContent=nav[page][1];if(page==='guidance'){inner.innerHTML='<h1>Vägledningar</h1><p class="sub">Denna källa är ännu inte integrerad.</p>';return;}
+function render(){inner.closest('.main').classList.remove('home-idle');root.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));root.querySelector('.breadcrumb').textContent=nav[page][1];if(page==='guidance'){inner.innerHTML='<h1>Vägledningar</h1><p class="sub">Denna källa är ännu inte integrerad.</p>';return;}
 inner.innerHTML='<h1>'+(page==='search'?'Vad söker du efter?':page==='saved'?'Sparade dokument':'Regelbibliotek')+'</h1>'+(page==='saved'?'':'<form class="searchbox"><input placeholder="Sök efter regler, krav eller begrepp..." aria-label="Sök"><div class="searchfoot"><span class="filter">'+ic('search')+' Alla regelverk</span><button class="submit" type="submit" aria-label="Sök">'+ic('up')+'</button></div></form><div class="suggest">'+['Tillgänglighet','Brandskydd','Dagsljus','Bostäder'].map(s=>'<button data-query="'+(s==='Bostäder'?'bostad':s)+'">'+s+'</button>').join('')+'</div>')+'<div class="smalltitle">'+(page==='saved'?'Dina bokmärken':'Regelområden')+'</div><div class="entries" aria-live="polite"></div>';
 let input=inner.querySelector('input');if(input){input.value=q;input.oninput=()=>{q=input.value;entries()};inner.querySelector('form').onsubmit=e=>{e.preventDefault();entries()}}entries()}
 function detail(i,hit=null){
  const r=data[i];if(!r||state!=='ready')return;
+ inner.closest('.main').classList.remove('home-idle');
  const rows=hit===null?sections.filter(s=>s.id===r.id):[sections[hit]].filter(s=>s&&s.id===r.id);
  inner.innerHTML='<div class="detail"><button class="iconbtn" data-back title="Tillbaka" aria-label="Tillbaka">'+ic('back')+'</button><p class="sub">'+esc(r.id)+' · Boverket · lydelse t.o.m. '+esc(r.version)+'</p><h2>'+esc(r.title)+'</h2><p class="sub">'+esc(r.officialTitle)+'</p><p class="sub">API-kopia, ej officiell lydelse. Kontrollera original, övergångsbestämmelser och rättelseblad. Figurer, tabellstruktur och formatering visas ännu inte fullständigt.</p><p>'+r.sources.map(x=>sourceLink(x.url,x.id+(x.corrections?' (kontrollera rättelseblad)':''))).join(' · ')+'</p><button class="entry" data-save="'+i+'">'+ic('bookmark')+' '+(saved.has(r.id)?'Ta bort bokmärke':'Spara dokument')+'</button>'+(hit!==null?'<button class="entry" data-doc="'+i+'">Visa hela författningen</button>':'')+rows.map(s=>'<section class="law-section"><h3>'+esc(s.heading||s.paragraph||'Avsnitt')+'</h3><p class="sub">'+esc(s.paragraph||'')+' · '+esc(s.category==='foreskrift'?'Föreskrift':s.category==='allmant_rad'?'Allmänt råd':'Övrig text')+'</p><p style="white-space:pre-wrap">'+esc(s.text)+'</p></section>').join('')+'</div>';
 }
