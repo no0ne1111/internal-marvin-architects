@@ -78,6 +78,26 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .paragraph-summary{display:inline-flex;align-items:center;gap:4px;padding:4px 0;color:var(--muted);font-size:12px}
 .paragraph-summary:hover{color:var(--ink)}
 .paragraph-summary svg{width:14px;height:14px}
+
+.filter-control{position:relative;min-width:0;max-width:calc(100% - 45px);gap:6px;border-radius:6px}
+.filter-control:hover{background:var(--hover)}
+.rule-filter{appearance:none;min-width:0;max-width:100%;width:auto;background:transparent;color:var(--ink);border:0;padding:4px 20px 4px 2px;cursor:pointer;font:inherit;outline-offset:2px}
+.rule-filter option{color:var(--ink);background:var(--field)}
+.rule-filter:disabled{opacity:.5;cursor:default}
+.filter-chevron{pointer-events:none;position:absolute;right:4px;display:flex;transform:rotate(90deg)}
+.filter-chevron svg{width:13px;height:13px}
+.search-area{padding:14px 8px;gap:12px;margin:0 0 4px}
+.search-area .group-name{font-weight:550}
+.area-count{white-space:nowrap;flex-shrink:0}
+.match-status{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;background:var(--field);border-radius:8px;padding:12px 14px;margin:18px 0}
+.match-status .match-count{flex-basis:100%}
+.jump-match{display:inline-flex;align-items:center;gap:5px;margin-left:auto;color:var(--muted);padding:4px;border-radius:4px}
+.jump-match:hover{color:var(--ink);background:var(--hover)}
+.jump-match:disabled{opacity:.4;cursor:default}
+.jump-match svg{width:15px;height:15px}
+.search-match{background:#e8d49a;color:#28231c;border-radius:2px;padding:0 1px}
+.dark .search-match{background:#695a36;color:#fff4d1}
+.search-match.current-match{outline:2px solid currentColor;outline-offset:2px}
 </style></head>
 <body><div class="shell">
 <aside class="sidebar">
@@ -94,7 +114,7 @@ const nav={search:['search','Sök'],library:['book','Regelverk'],saved:['bookmar
 root.querySelectorAll('[data-page]').forEach(b=>{let [i,t]=nav[b.dataset.page];b.innerHTML=ic(i)+'<span>'+t+'</span>';b.setAttribute('aria-label',t);b.title=t});
 root.querySelector('[data-theme]').innerHTML=ic('sun')+'<span>Utseende</span>';root.querySelector('[data-theme]').setAttribute('aria-label','Växla utseende');
 root.querySelector('[data-updates]').innerHTML=ic('bell');root.querySelector('[data-collapse]').innerHTML=ic('panel');
-let data=[],sections=[],catalog=null,state='loading',page='search',saved=new Set(),q='',activeHit=null,lastScroll=0;
+let data=[],sections=[],catalog=null,state='loading',page='search',saved=new Set(),q='',activeHit=null,activeSearch=false,ruleFilter='',lastScroll=0;
 try{saved=new Set(JSON.parse(localStorage.getItem('marvin-bookmarks')||'[]'));shell.classList.toggle('dark',localStorage.getItem('marvin-theme')==='dark')}catch{}
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const safeUrl=s=>{try{const u=new URL(s);return u.protocol==='https:'&&['rinfo.boverket.se','www.boverket.se','boverket.se'].includes(u.hostname)?u.href:null}catch{return null}};
@@ -160,13 +180,19 @@ function sourceOutline(rows,renderRow,mode){
   return headings+renderRow(s,i,h);
  }).join('');
 }
-function resultOutline(g){
- const hits=[...g.hits].sort((a,b)=>a.i-b.i);
- return sourceOutline(hits,(s,i,h)=>{
-  const sum=summaryFor(s,g.r);
-  const title=h.number|| (h.sourcePath.length?'Visa avsnitt':h.title);
-  return '<button class="entry outline-result" data-hit="'+i+'"><span class="file">'+ic('file')+'</span><span class="info"><span>'+esc(title+(sum&&h.number?' · '+sum.title:''))+'</span><span class="sub">'+esc(kind(s))+'</span></span>'+ic('right')+'</button>';
- },'search');
+function queryTerms(query){
+ return [...new Set(norm(query).trim().split(/\s+/).filter(Boolean))].map(w=>/^bost(?:ad|äd)(?:en|er|erna|ens|ers|ernas)?$/.test(w)?['bostad','bostäd']:[w]);
+}
+function matchesQuery(value,terms){
+ const hay=norm(value);
+ return terms.every(alts=>alts.some(w=>hay.includes(w)));
+}
+function filterOptions(){
+ const select=inner.querySelector('.rule-filter');
+ if(!select)return;
+ select.innerHTML='<option value="">Alla regelverk</option>'+data.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.title)+'</option>').join('');
+ select.value=ruleFilter;
+ select.disabled=state!=='ready';
 }
 function entries(){
  const el=inner.querySelector('.entries');if(!el)return;
@@ -177,9 +203,9 @@ function entries(){
  el.hidden=idle;
  if(idle){el.replaceChildren();return;}
  if(state!=='ready'){el.textContent=state==='loading'?'Hämtar regelbibliotek…':'Regelbiblioteket är inte tillgängligt eller uppdaterat. Använd Boverkets originalkälla.';return}
- const words=norm(q).trim().split(/\s+/).filter(Boolean);
- const docs=data.map((r,i)=>({r,i})).filter(({r})=>page!=='saved'||saved.has(r.id));
- const matches=(s)=>words.every(w=>norm(s).includes(w));
+ const words=norm(q).trim().split(/\s+/).filter(Boolean),terms=queryTerms(q);
+ const docs=data.map((r,i)=>({r,i})).filter(({r})=>(page!=='saved'||saved.has(r.id))&&(page==='saved'||!ruleFilter||r.id===ruleFilter));
+ const matches=s=>matchesQuery(s,terms);
  if(words.length&&page!=='saved'){
    const allowed=new Map(docs.map(({r})=>[r.id,r]));
    const phrase=norm(q).trim().replace(/\s+/g,' ');
@@ -187,16 +213,17 @@ function entries(){
    sections.forEach((s,i)=>{
     const r=allowed.get(s.id);
     if(!r||!matches(s.heading+' '+s.text+' '+s.paragraph+' '+s.id+' '+r.title+' '+titleFor(s,r)))return;
-    if(!groups.has(r.id))groups.set(r.id,{r,hits:[]});
+    if(!groups.has(r.id))groups.set(r.id,{r,hits:[],textHits:0});
+    if(matches(s.text))groups.get(r.id).textHits++;
     groups.get(r.id).hits.push({s,i,score:scoreHit(s,r,words,phrase)});
    });
    const ordered=[...groups.values()];
    ordered.forEach(g=>g.hits.sort((a,b)=>b.score-a.score||a.i-b.i));
-   ordered.sort((a,b)=>b.hits[0].score-a.hits[0].score||a.r.title.localeCompare(b.r.title,'sv'));
-   const total=ordered.reduce((n,g)=>n+g.hits.length,0);
-   el.innerHTML='<p class="sub result-count">'+total+' '+(total===1?'träff':'träffar')+' · '+ordered.length+' '+(ordered.length===1?'regelområde':'regelområden')+'</p>'+
-    ordered.map((g,gi)=>'<details class="result-group" '+(gi===0?'open':'')+'><summary><span class="group-name">'+esc(g.r.title)+'<span class="sub">'+esc(g.r.id)+'</span></span><span class="sub">'+g.hits.length+'</span><span class="group-chevron">'+ic('right')+'</span></summary><div class="group-rows">'+resultOutline(g)+'</div></details>').join('');
-   if(!total)el.innerHTML+='<p class="sub">Inga träffar. Prova ett annat sökord.</p>';
+   ordered.sort((a,b)=>Number(matches(b.r.title))-Number(matches(a.r.title))||b.hits[0].score-a.hits[0].score||b.textHits-a.textHits||a.r.title.localeCompare(b.r.title,'sv'));
+   const total=ordered.length;
+   el.innerHTML='<p class="sub result-count">'+total+' '+(total===1?'regelområde':'regelområden')+'</p>'+
+    ordered.map(g=>'<button class="entry search-area" data-search-doc="'+data.findIndex(r=>r.id===g.r.id)+'"><span class="info"><span class="group-name">'+esc(g.r.title)+'</span><span class="sub">'+esc(g.r.id+(g.r.version!==g.r.id?' · Lydelse t.o.m. '+g.r.version:''))+'</span></span><span class="sub area-count">'+esc(g.textHits?g.textHits+' '+(g.textHits===1?'textträff':'textträffar'):'Rubrik eller referens')+'</span>'+ic('right')+'</button>').join('');
+   if(!total)el.innerHTML+='<p class="sub">Inga träffar. Prova ett annat sökord eller regelverk.</p>';
    return;
  }
  el.innerHTML=docs.map(({r,i})=>'<button class="entry" data-doc="'+i+'"><span class="file">'+ic('file')+'</span><span class="info"><span>'+esc(r.title)+'</span><span class="sub">'+esc(r.id+' · '+(r.version===r.id?'Boverket':'Lydelse t.o.m. '+r.version))+'</span></span>'+ic('right')+'</button>').join('')||'<p class="sub">Inga dokument i urvalet.</p>';
@@ -213,11 +240,11 @@ async function loadData(){
  }catch(e){state='error';console.error(e)}
  const panel=root.querySelector('.updates');panel.innerHTML='<h3>Uppdateringar</h3><div class="update"><span class="sub">Datakälla</span><br>Boverkets författningssamling<p>'+ (catalog?'Senast hämtad: '+esc(new Date(catalog.checkedAt).toLocaleString('sv-SE',{timeZone:'Europe/Stockholm'})):'Ingen verifierad synkronisering')+'</p></div>'+(state==='ready'?catalog.upcoming.map(x=>'<div class="update"><span class="sub">Kommande · '+esc(x.effective)+'</span><br>'+esc(x.id)+'<p>'+esc(x.title)+' · '+sourceLink(x.source,'Original')+'</p></div>').join(''):'<p class="sub">Data inte tillgänglig eller inaktuell. Kontrollera originalkällan.</p>');
  root.querySelector('.footer').textContent=state==='ready'?'Boverket · API-kopia utan egen rättsverkan · kontrollera original och övergångsbestämmelser':'Regelbibliotek ej tillgängligt · ingen verifierad aktuell data';
- entries();
+ filterOptions();entries();
 }
 function render(){inner.closest('.main').classList.remove('home-idle');root.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='guidance'){inner.innerHTML='<h1>Vägledningar</h1><p class="sub">Denna källa är ännu inte integrerad.</p>';return;}
-inner.innerHTML='<h1>'+(page==='search'?'Vad söker du efter?':page==='saved'?'Sparade dokument':'Regelbibliotek')+'</h1>'+(page==='saved'?'':'<form class="searchbox"><input placeholder="Sök efter regler, krav eller begrepp..." aria-label="Sök"><div class="searchfoot"><span class="filter">'+ic('search')+' Alla regelverk</span><button class="submit" type="submit" aria-label="Sök">'+ic('up')+'</button></div></form><div class="suggest">'+['Tillgänglighet','Brandskydd','Dagsljus','Bostäder'].map(s=>'<button data-query="'+(s==='Bostäder'?'bostad':s)+'">'+s+'</button>').join('')+'</div>')+'<div class="smalltitle">'+(page==='saved'?'Dina bokmärken':'Regelområden')+'</div><div class="entries" aria-live="polite"></div>';
-let input=inner.querySelector('input');if(input){input.value=q;updateSubmit(input);input.oninput=()=>{if(!input.value.trim()&&q){q='';entries()}updateSubmit(input)};inner.querySelector('form').onsubmit=e=>{e.preventDefault();q=input.value.trim();updateSubmit(input);entries()}}entries()}
+inner.innerHTML='<h1>'+(page==='search'?'Vad söker du efter?':page==='saved'?'Sparade dokument':'Regelbibliotek')+'</h1>'+(page==='saved'?'':'<form class="searchbox"><input placeholder="Sök efter regler, krav eller begrepp..." aria-label="Sök"><div class="searchfoot"><label class="filter filter-control">'+ic('search')+'<select class="rule-filter" aria-label="Filtrera regelverk"></select><span class="filter-chevron">'+ic('right')+'</span></label><button class="submit" type="submit" aria-label="Sök">'+ic('up')+'</button></div></form><div class="suggest">'+['Tillgänglighet','Brandskydd','Dagsljus','Bostäder'].map(s=>'<button data-query="'+(s==='Bostäder'?'bostad':s)+'">'+s+'</button>').join('')+'</div>')+'<div class="smalltitle">'+(page==='saved'?'Dina bokmärken':'Regelområden')+'</div><div class="entries" aria-live="polite"></div>';
+let input=inner.querySelector('input');if(input){filterOptions();const select=inner.querySelector('.rule-filter');if(select)select.onchange=()=>{ruleFilter=select.value;entries()};input.value=q;updateSubmit(input);input.oninput=()=>{if(!input.value.trim()&&q){q='';entries()}updateSubmit(input)};inner.querySelector('form').onsubmit=e=>{e.preventDefault();q=input.value.trim();updateSubmit(input);entries()}}entries()}
 function originalBody(s){
  if(!Array.isArray(s.reading)||!s.reading.length)return String(s.text||'').split(/\n+/).filter(Boolean).map(t=>'<p>'+esc(t)+'</p>').join('');
  return s.reading.map(b=>{
@@ -240,16 +267,46 @@ function fullDocument(rows,r){
   return '<section class="document-paragraph">'+(h.number?'<h5 class="paragraph-number">'+esc(h.number)+'</h5>':'')+(s.category==='allmant_rad'?'<p class="sub advice-label">Allmänt råd</p>':'')+'<div class="original-content document-body">'+originalBody(s)+'</div>'+(sum?'<button class="paragraph-summary" data-hit="'+i+'">Visa TLDR '+ic('right')+'</button>':'')+'</section>';
  },'document')+'</div>';
 }
-function detail(i,hit=null,keepScroll=false){
+function highlightRegex(query){
+ const words=[...new Set(queryTerms(query).flat())].sort((a,b)=>b.length-a.length);
+ if(!words.length)return null;
+ return new RegExp(words.map(w=>w.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g,'\\function detail(i,hit=null,keepScroll=false){')).join('|'),'giu');
+}
+function markSearchText(){
+ const pattern=highlightRegex(q);
+ if(!pattern||!inner.querySelectorAll||!document.createTreeWalker)return 0;
+ let count=0;
+ for(const el of inner.querySelectorAll('.document-body,.document-outline .outline-heading')){
+  const walker=document.createTreeWalker(el,4);
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  for(const node of nodes){
+   const value=node.nodeValue||'';
+   pattern.lastIndex=0;
+   const hits=[...value.matchAll(pattern)];
+   if(!hits.length)continue;
+   const fragment=document.createDocumentFragment();let pos=0;
+   for(const hit of hits){
+    fragment.append(document.createTextNode(value.slice(pos,hit.index)));
+    const mark=document.createElement('mark');mark.className='search-match';mark.textContent=hit[0];fragment.append(mark);
+    pos=hit.index+hit[0].length;count++;
+   }
+   fragment.append(document.createTextNode(value.slice(pos)));
+   node.replaceWith(fragment);
+  }
+ }
+ return count;
+}
+function detail(i,hit=null,keepScroll=false,searchMode=false){
  const r=data[i];if(!r||state!=='ready')return;
  if(!inner.querySelector('.detail'))lastScroll=window.scrollY;
- activeHit=hit;
+ activeHit=hit;activeSearch=searchMode;
  inner.closest('.main').classList.remove('home-idle');
  const rows=hit===null?sections.filter(s=>s.id===r.id):[sections[hit]].filter(s=>s&&s.id===r.id);
  const chosen=hit===null?null:rows[0];
- inner.innerHTML='<div class="detail"><button class="back-link" data-back title="Tillbaka">'+ic('back')+'<span>Tillbaka</span></button><h2 class="detail-title">'+esc(chosen?titleFor(chosen,r):r.title)+'</h2><p class="detail-meta">'+esc(r.title+' · '+r.id+(r.version!==r.id?' · Lydelse t.o.m. '+r.version:'')+(chosen?' · '+hierarchy(chosen).ref:''))+'</p><p class="sub">API-kopia utan egen rättsverkan. Kontrollera original, övergångsbestämmelser och rättelseblad. Figurer och formler visas ännu inte fullständigt.</p><p>'+r.sources.map(x=>sourceLink(x.url,x.id+(x.corrections?' (kontrollera rättelseblad)':''))).join(' · ')+'</p><div class="detail-actions"><button class="entry" data-save="'+i+'">'+ic('bookmark')+' '+(saved.has(r.id)?'Ta bort bokmärke':'Spara dokument')+'</button>'+(hit!==null?'<button class="entry" data-doc="'+i+'">Visa hela författningen</button>':'')+'</div>'+(hit===null?fullDocument(rows,r):rows.map(s=>ruleSection(s,r,false)).join(''))+'</div>';
+ inner.innerHTML='<div class="detail"><button class="back-link" data-back title="Tillbaka">'+ic('back')+'<span>Tillbaka</span></button><h2 class="detail-title">'+esc(chosen?titleFor(chosen,r):r.title)+'</h2><p class="detail-meta">'+esc(r.title+' · '+r.id+(r.version!==r.id?' · Lydelse t.o.m. '+r.version:'')+(chosen?' · '+hierarchy(chosen).ref:''))+'</p><p class="sub">API-kopia utan egen rättsverkan. Kontrollera original, övergångsbestämmelser och rättelseblad. Figurer och formler visas ännu inte fullständigt.</p><p>'+r.sources.map(x=>sourceLink(x.url,x.id+(x.corrections?' (kontrollera rättelseblad)':''))).join(' · ')+'</p><div class="detail-actions"><button class="entry" data-save="'+i+'">'+ic('bookmark')+' '+(saved.has(r.id)?'Ta bort bokmärke':'Spara dokument')+'</button>'+(hit!==null?'<button class="entry" data-doc="'+i+'">Visa hela författningen</button>':'')+'</div>'+(searchMode?'<div class="match-status"><span>Sökord: <strong>'+esc(q)+'</strong></span><button class="jump-match" data-next-match>Gå till nästa träff '+ic('right')+'</button><span class="sub match-count"></span></div>':'')+(hit===null?fullDocument(rows,r):rows.map(s=>ruleSection(s,r,false)).join(''))+'</div>';
+ if(searchMode){const count=markSearchText();const label=inner.querySelector('.match-count'),jump=inner.querySelector('[data-next-match]');if(label)label.textContent=count?count+' markeringar':'Ingen direkt textmatchning. Träffen kan gälla rubrik eller referens.';if(jump)jump.disabled=!count;}
  if(!keepScroll)window.scrollTo(0,0);
 }
-root.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page){page=b.dataset.page;q='';render();window.scrollTo(0,0)}else if(b.hasAttribute('data-theme')){shell.classList.toggle('dark');try{localStorage.setItem('marvin-theme',shell.classList.contains('dark')?'dark':'light')}catch{}}else if(b.hasAttribute('data-updates')){let p=root.querySelector('.updates');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))}else if(b.hasAttribute('data-collapse')){let p=root.querySelector('.sidebar');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))}else if(b.dataset.query){q=b.dataset.query;render()}else if(b.dataset.hit!==undefined){const h=Number(b.dataset.hit);detail(data.findIndex(d=>d.id===sections[h]?.id),h)}else if(b.dataset.doc!==undefined)detail(Number(b.dataset.doc));else if(b.dataset.save!==undefined){let i=Number(b.dataset.save),id=data[i].id;saved.has(id)?saved.delete(id):saved.add(id);try{localStorage.setItem('marvin-bookmarks',JSON.stringify([...saved]))}catch{}detail(i,activeHit,true)}else if(b.hasAttribute('data-back')){render();requestAnimationFrame(()=>window.scrollTo(0,lastScroll))}});render();loadData();
+root.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page){page=b.dataset.page;q='';ruleFilter='';render();window.scrollTo(0,0)}else if(b.hasAttribute('data-theme')){shell.classList.toggle('dark');try{localStorage.setItem('marvin-theme',shell.classList.contains('dark')?'dark':'light')}catch{}}else if(b.hasAttribute('data-updates')){let p=root.querySelector('.updates');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))}else if(b.hasAttribute('data-collapse')){let p=root.querySelector('.sidebar');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))}else if(b.dataset.query){q=b.dataset.query;render()}else if(b.dataset.searchDoc!==undefined){detail(Number(b.dataset.searchDoc),null,false,true)}else if(b.hasAttribute('data-next-match')){const marks=[...inner.querySelectorAll('.search-match')];if(marks.length){const previous=marks.findIndex(m=>m.classList.contains('current-match'));if(previous>=0)marks[previous].classList.remove('current-match');const next=marks[(previous+1)%marks.length];next.classList.add('current-match');next.scrollIntoView({block:'center',behavior:'smooth'})}}else if(b.dataset.hit!==undefined){const h=Number(b.dataset.hit);detail(data.findIndex(d=>d.id===sections[h]?.id),h)}else if(b.dataset.doc!==undefined)detail(Number(b.dataset.doc));else if(b.dataset.save!==undefined){let i=Number(b.dataset.save),id=data[i].id;saved.has(id)?saved.delete(id):saved.add(id);try{localStorage.setItem('marvin-bookmarks',JSON.stringify([...saved]))}catch{}detail(i,activeHit,true,activeSearch)}else if(b.hasAttribute('data-back')){render();requestAnimationFrame(()=>window.scrollTo(0,lastScroll))}});render();loadData();
 })();
 </script></body></html>
