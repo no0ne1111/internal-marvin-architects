@@ -67,3 +67,9 @@ Godkänd riktning: koncept 04 / contemporary. Modern minimalism, ljust standardl
 - Tillbaka-knappen: större fristående pil direkt före huvudtiteln på samma rad, utan textetikett. Klickyta 44 × 44 px, ikon 26 px, tillgängligt namn Tillbaka. Detta ersätter tidigare placering ovanför rubriken.
 
 - Varje öppnat regelområde och favoritdel har egen sökruta inom den visade texten, med sticky placering så den är tillgänglig vid scroll. Globalt sökord fylls i vid öppning från resultat; lokalt sökord ändrar inte den globala sökningen. Enter/sökknapp markerar nya träffar och går till första; nästa träff navigerar vidare. Töm fältet för att rensa markeringar. Accenttolerans är gemensam. Stavningsförslag prioriterar omkastning av intilliggande bokstäver vid lika avstånd för att åtgärda tidigare testfel.
+
+## Kapitel, återställning och renare läsvy
+- Tillbaka-pilen ligger i vänstermarginalen utanför textkolumnen, vertikalt centrerad mot huvudtiteln. Huvudtiteln behåller samma vänsterlinje som metadata och brödtext; responsivt marginalutrymme på mindre skärmar.
+- Kapitel visas som utfällbara sektioner, stängda som standard. Sökning öppnar endast kapitel med markeringar och scrollar till första träffen; alla övriga kan öppnas manuellt. Lokala sökrutan söker inom visad författning eller avgränsad favorit. Direktöppnad kapitel-/avsnittsfavorit visas utvecklad utan sökord.
+- Omladdning i samma flik återställer vy, globalt och lokalt sökord, filter, dokument/favorit, öppna kapitel, aktuell markering och scrollposition genom sessionStorage. Saknade eller inaktuella källdata får inte visas; återgår vid saknat dokument till sök/favoritvyn.
+- Generell information om API-kopia, rättskällor och TLDR flyttas till informationsikon i övre högra hörnet intill notiser. Ingen generell juridisk banner i dokument eller sidfot. Källhänvisningar, faktisk felstatus, uppgifter om rättelseblad och platshållare för saknat originalmaterial bevaras.
