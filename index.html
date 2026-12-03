@@ -37,7 +37,7 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .group-rows .entry .file{width:30px;height:30px}
 .group-rows .entry .info{overflow-wrap:anywhere;gap:5px}
 .detail .detail-title{margin:16px 0 6px}
-.detail-heading{display:flex;align-items:center;gap:12px;margin:16px 0 6px}.detail-heading .detail-title{margin:0;min-width:0}.back-link{display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;padding:0;color:var(--ink);border-radius:8px}.back-link svg{width:26px;height:26px}.back-link:hover{background:var(--hover)}
+.detail-heading{position:relative;display:flex;align-items:center;min-height:44px;margin:16px 0 6px}.detail-heading .detail-title{margin:0;min-width:0}.detail-heading>.back-link{position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%)}.back-link{display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;padding:0;color:var(--ink);border-radius:8px}.back-link svg{width:26px;height:26px}.back-link:hover{background:var(--hover)}
 .detail-meta{color:var(--muted);font-size:12px;margin:0 0 16px;line-height:1.5}
 .detail-actions{display:flex;gap:6px;flex-wrap:wrap;margin:15px 0 20px}
 .detail-actions .entry{width:auto;padding:8px 10px}
@@ -166,6 +166,20 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .local-search-form .submit svg{width:16px;height:16px}
 .local-search-meta{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:5px;min-height:24px}
 .local-search-meta .jump-match:disabled{visibility:hidden}
+
+.chapter-block{position:relative;margin:0 0 8px}
+.chapter-fold>summary{list-style:none;cursor:pointer;border-radius:9px;padding:12px 42px 12px 0}
+.chapter-fold>summary::-webkit-details-marker{display:none}
+.document-outline .chapter-fold>summary.outline-chapter{margin:0;font-size:19px;line-height:1.4;gap:12px;min-height:44px}
+.chapter-fold>summary:hover{color:var(--muted)}
+.chapter-fold>summary:focus-visible{outline:2px solid var(--muted);outline-offset:2px}
+.chapter-chevron{display:flex;flex-shrink:0;color:var(--muted)}
+.chapter-chevron svg{width:17px;height:17px}
+.chapter-fold[open]>summary .chapter-chevron{transform:rotate(90deg)}
+.chapter-favorite{position:absolute;top:7px;right:0}
+.chapter-content{padding:0 0 14px}
+.chapter-content>.outline-subject:first-child{margin-top:12px}
+@media(max-width:850px){.detail-heading>.back-link{right:calc(100% + 1px);width:28px}.detail-heading>.back-link svg{width:22px;height:22px}.main:not(.search-view):has(.detail){padding-left:34px}}
 </style></head>
 <body><div class="shell">
 <aside class="sidebar">
@@ -331,8 +345,8 @@ function renderFavorites(){
   return '<div class="favorite-row"><button class="entry" data-open-favorite="'+esc(key)+'" '+(available?'':'disabled')+'><span class="info"><span>'+esc(title)+'</span><span class="sub">'+esc(subtitle)+(available?'':' · Saknas i aktuell version')+'</span></span>'+ic('right')+'</button>'+favoriteButton(key)+'</div>';
  }).join('')||'<p class="sub">Inga favoriter ännu. Använd bokmärkesikonen vid ett kapitel, avsnitt eller paragraf.</p>';
 }
-function sourceOutline(rows,renderRow,mode){
- let previous=[];
+function sourceOutline(rows,renderRow,mode,prefix=[]){
+ let previous=prefix;
  return rows.map(({s,i})=>{
   const h=hierarchy(s),path=h.sourcePath;
   let common=0;
@@ -446,12 +460,30 @@ function ruleSection(s,r,full){
  (sum?'<div class="tldr"><h4>TLDR · '+esc(sum.title)+'</h4><ul>'+sum.points.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul><p class="sub">Förenklad beskrivning av denna paragraf, inte en fullständig kravlista. '+sourceLink(sum.guide,'Boverkets vägledning')+'</p></div>':(!full?'<p class="sub">Ingen granskad förenklad beskrivning för denna bestämmelse ännu.</p>':''))+
  '<details class="original" '+(full||!sum?'open':'')+'><summary>Faktisk regeltext '+ic('right')+'</summary><div class="original-content">'+originalBody(s)+'</div></details>'+paragraphSources(s,r)+'</section>';
 }
+function chapterGroups(rows){
+ const groups=[];
+ for(const s of rows){
+  const path=hierarchy(s).sourcePath;
+  const ci=path.findIndex(t=>/^\d+\s*kap\./i.test(t));
+  const prefix=path.slice(0,ci>=0?ci+1:1);
+  const label=prefix.at(-1)||'Övrigt';
+  const key=favoriteKey(s.id,prefix);
+  let group=groups.at(-1);
+  if(!group||group.key!==key){group={key,label,prefix,rows:[]};groups.push(group)}
+  group.rows.push(s);
+ }
+ return groups;
+}
 function fullDocument(rows,r){
- const indexed=rows.map(s=>({s,i:sections.indexOf(s)}));
- return '<div class="document-outline">'+sourceOutline(indexed,(s,i,h)=>{
+ const paragraphMarkup=(s,i,h)=>{
   const sum=summaryFor(s,r);
   return '<section class="document-paragraph">'+(h.number?'<h5 class="paragraph-number">'+esc(h.number)+'</h5>':'')+(s.category==='allmant_rad'?'<p class="sub advice-label">Allmänt råd</p>':'')+'<div class="original-content document-body">'+originalBody(s)+'</div>'+'<div class="paragraph-tools">'+favoriteButton(favoriteKey(r.id,h.sourcePath,String(s.paragraph||'')))+(sum?'<button class="paragraph-summary" data-hit="'+i+'">Visa TLDR '+ic('right')+'</button>':'')+'</div>'+paragraphSources(s,r)+'</section>';
- },'document')+'</div>';
+ };
+ return '<div class="document-outline">'+chapterGroups(rows).map((group,gi)=>{
+  const indexed=group.rows.map(s=>({s,i:sections.indexOf(s)}));
+  const chapterId=JSON.stringify([group.key,gi]);
+  return '<div class="chapter-block"><details class="chapter-fold" data-chapter="'+esc(chapterId)+'"><summary class="outline-heading outline-chapter"><span>'+esc(group.label)+'</span><span class="chapter-chevron">'+ic('right')+'</span></summary><div class="chapter-content">'+sourceOutline(indexed,paragraphMarkup,'document',group.prefix)+'</div></details><div class="chapter-favorite">'+favoriteButton(group.key)+'</div></div>';
+ }).join('')+'</div>';
 }
 function highlightRegex(query){
  const words=[...new Set(queryTerms(query).flat())].sort((a,b)=>b.length-a.length);
@@ -494,10 +526,15 @@ function clearDocumentMarks(){
 function localSearchMarkup(initial){
  return '<div class="local-search"><form class="local-search-form" role="search"><input type="search" class="local-search-input" aria-label="Sök inom regelområdet" placeholder="Sök inom detta regelområde…" value="'+esc(initial)+'"><button class="submit" type="submit" aria-label="Sök inom regelområdet">'+ic('search')+'</button></form><div class="local-search-meta"><span class="sub match-count" aria-live="polite"></span><button class="jump-match" data-next-match disabled>Gå till nästa träff '+ic('right')+'</button></div></div>';
 }
+function setChapterState(query,chapters){
+ const active=!!String(query||'').trim();
+ for(const chapter of chapters)chapter.open=active&&!!chapter.querySelector('.search-match');
+}
 function applyLocalSearch(query,goToFirst=true){
  clearDocumentMarks();
  const value=String(query||'').trim();
  const count=value?markSearchText(value):0;
+ if(inner.querySelectorAll)setChapterState(value,inner.querySelectorAll('.chapter-fold'));
  const label=inner.querySelector('.match-count'),jump=inner.querySelector('[data-next-match]');
  if(label)label.textContent=value?(count?count+' markeringar':'Inga textträffar'):'';
  if(jump)jump.disabled=!count;
@@ -519,7 +556,7 @@ function focusMatch(first=false){
  if(previous>=0)marks[previous].classList.remove('current-match');
  const next=marks[first?0:(previous+1)%marks.length];
  next.classList.add('current-match');
- const folded=next.closest?.('details');if(folded)folded.open=true;
+ for(let el=next;el;el=el.parentElement){if(el.tagName==='DETAILS')el.open=true;}
  next.scrollIntoView({block:'center',inline:'nearest',behavior:first?'instant':'smooth'});
  return true;
 }
