@@ -98,7 +98,7 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .jump-match svg{width:15px;height:15px}
 .search-match{background:#e8d49a;color:#28231c;border-radius:2px;padding:0 1px}
 .dark .search-match{background:#695a36;color:#fff4d1}
-.search-match.current-match{outline:2px solid currentColor;outline-offset:2px}
+.search-match.current-match{outline:2px solid currentColor;outline-offset:2px}.outline-heading .search-match.current-match{outline:none;outline-offset:0}
 
 .paragraph-sources{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap;margin:8px 0 0;font-size:12px;line-height:1.55;color:var(--muted)}
 .source-caption{flex-shrink:0}
@@ -153,6 +153,10 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .favorite-row{display:flex;align-items:center;gap:6px;margin-bottom:4px}
 .favorite-row>.entry{min-width:0;flex:1}
 .favorite-row>.entry:disabled{opacity:.6;cursor:default}
+
+.did-you-mean{margin:0 0 12px;color:var(--muted);font-size:12px}
+.did-you-mean button{padding:0 2px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-weight:550}
+.did-you-mean button:hover{color:var(--muted)}
 </style></head>
 <body><div class="shell">
 <aside class="sidebar">
@@ -174,7 +178,59 @@ try{saved=new Set(JSON.parse(localStorage.getItem('marvin-bookmarks')||'[]'));sh
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const safeUrl=s=>{try{const u=new URL(s);return u.protocol==='https:'&&['rinfo.boverket.se','www.boverket.se','boverket.se'].includes(u.hostname)?u.href:null}catch{return null}};
 const sourceLink=(url,label)=>safeUrl(url)?'<a href="'+esc(safeUrl(url))+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>':esc(label)+' (länk saknas)';
-const norm=s=>String(s??'').toLocaleLowerCase('sv-SE').normalize('NFC');
+const accentGroups={a:'aáàâã',e:'eéèêë',i:'iíìîï',o:'oóòôõ',u:'uúùûü',y:'yýÿ'};
+const accentMap=Object.fromEntries(Object.entries(accentGroups).flatMap(([base,chars])=>[...chars].map(ch=>[ch,base])));
+const norm=s=>String(s??'').toLocaleLowerCase('sv-SE').normalize('NFC').replace(/[áàâãéèêëíìîïóòôõúùûüýÿ]/g,ch=>accentMap[ch]||ch);
+let spellingWords=null;
+function spellingDictionary(){
+ if(spellingWords)return spellingWords;
+ const dict=new Map();
+ for(const s of sections){
+  for(const word of String(s.heading+' '+s.text).normalize('NFC').toLocaleLowerCase('sv-SE').match(/[a-zåäöáàâãéèêëíìîïóòôõúùûüýÿ]{3,}/gu)||[]){
+   const key=norm(word);
+   if(key.length>36)continue;
+   if(!dict.has(key))dict.set(key,{forms:new Map(),count:0});
+   const entry=dict.get(key);entry.count++;entry.forms.set(word,(entry.forms.get(word)||0)+1);
+  }
+ }
+ spellingWords=new Map([...dict].map(([key,v])=>[key,{count:v.count,word:[...v.forms].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'sv'))[0][0]}]));
+ return spellingWords;
+}
+function editDistance(a,b){
+ if(Math.abs(a.length-b.length)>2)return 3;
+ const d=Array.from({length:a.length+1},(_,i)=>{const row=new Uint8Array(b.length+1);row[0]=i;return row});
+ for(let j=0;j<=b.length;j++)d[0][j]=j;
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
+  d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+Number(a[i-1]!==b[j-1]));
+  if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+ }
+ return d[a.length][b.length];
+}
+function suggestQuery(query){
+ const words=String(query||'').trim().split(/\s+/),dict=spellingDictionary();
+ let changed=false;
+ const corrected=words.map(word=>{
+  const key=norm(word);
+  if(!/^[a-zåäö]{3,36}$/.test(key))return word;
+  if(dict.has(key)){
+   const preferred=dict.get(key).word;
+   if(preferred!==word.toLocaleLowerCase('sv-SE')&&norm(preferred)===key){changed=true;return preferred}
+   return word;
+  }
+  if(key.length<4||[...dict.keys()].some(w=>w.startsWith(key)))return word;
+  let best=null,score=Infinity,frequency=0;
+  const limit=key.length>=7?2:1;
+  for(const [candidate,entry] of dict){
+   if(Math.abs(candidate.length-key.length)>limit)continue;
+   const distance=editDistance(key,candidate);
+   if(distance>limit)continue;
+   if(distance<score||(distance===score&&entry.count>frequency)){best=entry.word;score=distance;frequency=entry.count}
+  }
+  if(best){changed=true;return best}
+  return word;
+ });
+ return changed?corrected.join(' '):'';
+}
 const tidy=s=>String(s??'').normalize('NFC').replace(/\s+/g,' ').trim();
 const kind=s=>s.category==='allmant_rad'?'Allmänt råd':s.category==='foreskrift'?'Föreskrift':'Övrig text';
 function hierarchy(s){
@@ -323,7 +379,8 @@ function entries(){
    ordered.forEach(g=>g.hits.sort((a,b)=>b.score-a.score||a.i-b.i));
    ordered.sort((a,b)=>Number(matches(b.r.title))-Number(matches(a.r.title))||b.hits[0].score-a.hits[0].score||b.textHits-a.textHits||a.r.title.localeCompare(b.r.title,'sv'));
    const total=ordered.length;
-   el.innerHTML='<p class="sub result-count">'+total+' '+(total===1?'regelområde':'regelområden')+'</p>'+
+   const suggestion=suggestQuery(q);
+   el.innerHTML=(suggestion?'<p class="did-you-mean">Menade du: <button data-query="'+esc(suggestion)+'">'+esc(suggestion)+'</button>?</p>':'')+'<p class="sub result-count">'+total+' '+(total===1?'regelområde':'regelområden')+'</p>'+
     ordered.map(g=>'<button class="entry search-area" data-search-doc="'+data.findIndex(r=>r.id===g.r.id)+'"><span class="info"><span class="group-name">'+esc(g.r.title)+'</span><span class="sub">'+esc(g.r.id+(g.r.version!==g.r.id?' · Lydelse t.o.m. '+g.r.version:''))+'</span></span><span class="sub area-count">'+esc(g.textHits?g.textHits+' '+(g.textHits===1?'textträff':'textträffar'):'Rubrik eller referens')+'</span>'+ic('right')+'</button>').join('');
    if(!total)el.innerHTML+='<p class="sub">Inga träffar. Prova ett annat sökord eller regelverk.</p>';
    return;
@@ -338,7 +395,7 @@ async function loadData(){
   catalog=m;const age=Date.now()-Date.parse(m.checkedAt);
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   if(!Number.isFinite(age)||age>24*3600000||age< -300000||m.upcoming.some(x=>x.effective<=today))throw Error('Datamängden behöver synkroniseras');
-  data=m.documents;sections=s;state='ready';
+  data=m.documents;sections=s;spellingWords=null;state='ready';
  }catch(e){state='error';console.error(e)}
  const panel=root.querySelector('.updates');panel.innerHTML='<h3>Uppdateringar</h3><div class="update"><span class="sub">Datakälla</span><br>Boverkets författningssamling<p>'+ (catalog?'Senast hämtad: '+esc(new Date(catalog.checkedAt).toLocaleString('sv-SE',{timeZone:'Europe/Stockholm'})):'Ingen verifierad synkronisering')+'</p></div>'+(state==='ready'?catalog.upcoming.map(x=>'<div class="update"><span class="sub">Kommande · '+esc(x.effective)+'</span><br>'+esc(x.id)+'<p>'+esc(x.title)+' · '+sourceLink(x.source,'Original')+'</p></div>').join(''):'<p class="sub">Data inte tillgänglig eller inaktuell. Kontrollera originalkällan.</p>');
  root.querySelector('.footer').textContent=state==='ready'?'Boverket · API-kopia utan egen rättsverkan · kontrollera original och övergångsbestämmelser':'Regelbibliotek ej tillgängligt · ingen verifierad aktuell data';
@@ -388,7 +445,7 @@ function fullDocument(rows,r){
 function highlightRegex(query){
  const words=[...new Set(queryTerms(query).flat())].sort((a,b)=>b.length-a.length);
  if(!words.length)return null;
- return new RegExp(words.map(w=>[...w].map(ch=>'\\^$.*+?()[]{}|'.includes(ch)?'\\'+ch:ch).join('')).join('|'),'giu');
+ return new RegExp(words.map(w=>[...w].map(ch=>accentGroups[ch]?'['+accentGroups[ch]+']':'\\^$.*+?()[]{}|'.includes(ch)?'\\'+ch:ch).join('')).join('|'),'giu');
 }
 function markSearchText(){
  const pattern=highlightRegex(q);
