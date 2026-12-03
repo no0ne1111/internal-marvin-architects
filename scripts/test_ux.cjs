@@ -19,7 +19,7 @@ inner.querySelector=s=>({'.entries':results,'.smalltitle':heading,'input':input,
 const root={querySelector:s=>({'.shell':shell,'.inner':inner}[s]||button),querySelectorAll:()=>[],addEventListener(){}};
 const session=new Map();let restoredScroll=null;
 const context=vm.createContext({sessionStorage:{getItem:k=>session.get(k)||null,setItem:(k,v)=>session.set(k,v)},document:{body:root},window:{scrollY:0,scrollTo(x,y){restoredScroll=typeof x==='object'?x.top:y},addEventListener(){},history:{}},console,localStorage:{getItem(){return null}},requestAnimationFrame:fn=>fn(),URL,Intl});
-new vm.Script(code.replace(marker,"});globalThis.ux={render,entries,detail,returnToResults,inlineSummary,summaryFor,reviewedSummaries,hierarchy,chapterGroups,setChapterState,focusMatch,applyLocalSearch,captureView,restoreView,setResume:s=>{resumePending=s},highlightRegex,queryTerms,matchesQuery,suggestQuery,favoriteKey,favoriteRows,decodeFavorite,toggleFavorite,setData:(m,s)=>{data=m.documents;sections=s;spellingWords=null;state='ready'},getQuery:()=>q,setPage:p=>{page=p;q='';searchSubmitted=false}};\n})();")).runInContext(context);
+new vm.Script(code.replace(marker,"});globalThis.ux={render,entries,detail,returnToResults,inlineSummary,originalBody,summaryFor,reviewedSummaries,hierarchy,chapterGroups,setChapterState,focusMatch,applyLocalSearch,captureView,restoreView,setResume:s=>{resumePending=s},highlightRegex,queryTerms,matchesQuery,suggestQuery,favoriteKey,favoriteRows,decodeFavorite,toggleFavorite,setData:(m,s)=>{data=m.documents;sections=s;spellingWords=null;state='ready'},getQuery:()=>q,setPage:p=>{page=p;q='';searchSubmitted=false}};\n})();")).runInContext(context);
 const ux=context.ux;
 ux.setData(catalog,sections);
 ux.render();
@@ -93,7 +93,7 @@ const fakeMarks=[0,1,2].map(()=>{const classes=new Set();return {classList:{cont
 inner.querySelectorAll=sel=>sel==='.search-match'?fakeMarks:[];
 assert.equal(ux.focusMatch(true),true,'First match must be navigable');
 assert.equal(fakeMarks[0].classList.contains('current-match'),true);
-assert.equal(fakeMarks[0].scrolled.block,'center');
+assert.equal(fakeMarks[0].scrolled.block,'start','Initial jump must start at paragraph beginning');
 assert.equal(ux.focusMatch(),true,'Next match must be navigable');
 assert.equal(fakeMarks[0].classList.contains('current-match'),false);
 assert.equal(fakeMarks[1].classList.contains('current-match'),true);
@@ -171,9 +171,31 @@ assert.equal(ux.summaryFor({...synthetic,text:sample.expected+' Ändring.'},sour
 assert.equal(ux.summaryFor(synthetic,{...source,version:'BFS 2099:1'}),null);
 assert.equal(ux.summaryFor(synthetic,{...source,sources:[{corrections:['rättelse']}]}),null);
 assert.ok(sections.every(s=>Array.isArray(s.reading)),'Structured reading data missing');
-for(const s of sections)for(const b of s.reading)if(b.kind==='html'){
+for(const s of sections)for(const b of s.reading)if(b.html){
  assert.ok(!/<(?:script|iframe|object|embed|svg|math|template)\b|<[^>]+\son\w+\s*=/i.test(b.html),'Active HTML in reading data');
 }
+const sourceAudit=JSON.parse(fs.readFileSync('site/data/audit.json','utf8'));
+assert.equal(sourceAudit.documents.length,catalog.documents.length,'Every family must pass fidelity audit');
+assert.ok(sourceAudit.documents.every(d=>d.result==='pass'));
+const tables=sections.flatMap(s=>s.reading).filter(b=>b.kind==='table');
+const images=sections.flatMap(s=>s.reading).filter(b=>b.kind==='image');
+assert.equal(tables.length,sourceAudit.documents.reduce((n,d)=>n+d.tables,0),'All audited tables must reach reading view');
+assert.equal(images.length,sourceAudit.documents.reduce((n,d)=>n+d.figures,0),'All audited figures must reach reading view');
+for(const b of tables)assert.ok(ux.originalBody({reading:[b]}).includes('<table>'),'Table must render as grid');
+for(const b of images){
+ assert.ok(ux.originalBody({reading:[b]}).includes('<img src="'+b.src+'"'),'Figure must render original asset');
+ assert.ok(fs.existsSync('site/'+b.src),'Original figure asset missing');
+}
+for(const r of catalog.documents.filter(r=>r.version!==r.id)){
+ const i=catalog.documents.indexOf(r);
+ ux.detail(i);
+ for(const s of r.sources){
+  assert.ok(sections.some(x=>x.id===r.id&&x.paragraph.startsWith('overgangsbestammelser')&&x.sourceRef?.id===s.id),'Missing version-specific transition');
+ }
+}
+const structureIndex=catalog.documents.findIndex(d=>d.id==='BFS 2024:6');
+ux.detail(structureIndex);
+assert.ok(inner.innerHTML.includes('class="outline-division"'),'Source division headings missing');
 const matched=sections.filter(s=>ux.summaryFor(s,catalog.documents.find(d=>d.id===s.id)));
 console.log('UX smoke tests passed. Structured sections:',sections.length);
 console.log('Reviewed TLDR text matches:',matched.length,matched.map(s=>s.id+' '+s.paragraph).join(', '));
