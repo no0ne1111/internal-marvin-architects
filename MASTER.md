@@ -48,3 +48,6 @@ Godkänd riktning: koncept 04 / contemporary. Modern minimalism, ljust standardl
 - Hela författningen visas i officiell kapitel- och paragrafordning vid öppning från sökresultat. Sökord markeras i text och rubriker med diskret kontrast och nästa träff-navigering. TLDR-piloter kvarstår.
 - Endast Sök och Sparat i huvudnavigationen; ta bort Regelverk, Bibliotek, Boverket/BFS och Vägledningar som separata sidor. Temaval och övriga kontroller behålls.
 - Varje paragraf, även i TLDR-vyn, har lokal källhänvisning med BFS-nummer, kapitel, paragraf och klickbar länk till original-PDF från importerad metadata. Om ändringsförfattningar finns länkas även dessa; länkningen gäller författningsfamiljen, inte verifierad ändringsproveniens per paragraf. Exakt PDF-sida/ankare återstår att verifiera.
+
+- Läsbarhetspass: separat neutral färghierarki för regeltext, rubriker, paragrafnummer och källor i båda teman. Paragrafnummer i vänsterkolumn, konsekvent textkolumn, hängande indrag för numrerade textstycken, tydligare kapitel- och ämnesavstånd. Ändrar inte regeltexternas lydelse.
+- Sökfältet behåller centrerad position vid val av kategori på startsidan. Resultat visas först vid Enter, sökknapp eller snabbknapp. En kategori kan sökas utan fritext. Filterändringar efter genomförd sökning uppdaterar resultatet direkt.
