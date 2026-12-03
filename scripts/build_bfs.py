@@ -371,6 +371,43 @@ def version_material(sections, eligible, selected, out):
     result=earlier_ingress+sections[:insert_at]+earlier_transitions+selected_transitions+sections[insert_at:]
     return result,version_files
 
+# Verified literal PDF line-wrap hyphens, not a general spelling correction.
+# Source: BFS 2024:7, printed pages 3, 14, 15, 16. The relevant
+# advice paragraphs are unchanged in the current BFS 2025:10 consolidation.
+PDF_STANDARD_FIXES = {
+    "1-6": (3, ["81-58:2018"]),
+    "2-40": (14, ["12845:2015", "16925:2018"]),
+    "2-41": (14, ["12845:2015", "16925:2018"]),
+    "2-43": (15, ["81-72:2020"]),
+    "2-44": (16, ["12101-13:2022"]),
+    "2-45": (16, ["12101-13:2022"]),
+}
+
+def restore_pdf_hyphens(sections, root, selected):
+    if root["forfattning"] != "BFS 2024:7":
+        return
+    if selected["forfattning"] != "BFS 2025:10":
+        raise ValueError("Brand: new version requires review of PDF-confirmed standard references")
+    for paragraph, (page, numbers) in PDF_STANDARD_FIXES.items():
+        rows = [s for s in sections if s["paragraph"]==paragraph and s["category"]=="allmant_rad"]
+        if len(rows)!=1:
+            raise ValueError(f"{paragraph}: reviewed standard-reference row changed")
+        row=rows[0]
+        fixes=[]
+        for number in numbers:
+            old,new="SSEN "+number,"SS-EN "+number
+            if row["text"].count(old)!=1:
+                raise ValueError(f"{paragraph}: reviewed API discrepancy changed")
+            occurrences=sum(b.get("html","").count(old) for b in row["reading"])
+            if occurrences!=1:
+                raise ValueError(f"{paragraph}: reviewed reading discrepancy changed")
+            row["text"]=row["text"].replace(old,new,1)
+            for block in row["reading"]:
+                if "html" in block:
+                    block["html"]=block["html"].replace(old,new)
+            fixes.append({"api":old,"original":new})
+        row["pdfCorrections"]={"id":root["forfattning"],"url":root["dokumentlank"],"page":page,"fixes":fixes}
+
 def write(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
@@ -398,6 +435,7 @@ def main():
         sections = index_sections(doc, out/"figures")
         api_count=len(sections)
         sections,version_files=version_material(sections,eligible,selected,out)
+        restore_pdf_hyphens(sections,root,selected)
         if not sections or not any(s["paragraph"] for s in sections):
             raise ValueError(f"{family}: empty searchable sections")
         filename = "BFS"+family.replace(":","-")+".json"
