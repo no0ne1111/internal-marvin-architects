@@ -81,3 +81,5 @@ Godkänd riktning: koncept 04 / contemporary. Modern minimalism, ljust standardl
 
 - Ta bort Filtrera från sökresultaten, inklusive filterlogik och sparat filterval. Alla matchande regelområden visas; lokal sökning inom författning behålls.
 - Ta bort informationsikonen och dess panel. Flytta Utseende från sidomenyn till ikonraden i övre högra hörnet, före notisklockan, som enbart solikon. Befintligt temaval och sparad inställning behålls. Detta ersätter tidigare beslut om informationspanelen och kategorifiltret.
+
+- Dokumenthierarki: kapitel behåller ursprunglig vänsterlinje. Sektioner indenteras 24 px per nivå och paragrafer ytterligare en nivå (max tre steg), med 16/12 px steg på mindre skärmar. Stjärnorna behåller gemensam vänstermarginal oberoende av textindrag. Kapitel-/sektionsstjärnor centreras mot den faktiska rubrikradens höjd; paragrafstjärnor mot första textraden. Favoritklick ska inte expandera eller kollapsa sektionen.
