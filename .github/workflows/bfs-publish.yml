@@ -8,6 +8,7 @@ on:
     paths:
       - index.html
       - scripts/build_bfs.py
+      - scripts/test_ux.cjs
       - .github/workflows/bfs-publish.yml
 permissions:
   contents: read
@@ -27,6 +28,7 @@ jobs:
           mkdir -p site
           cp index.html site/
           python3 scripts/build_bfs.py
+          node scripts/test_ux.cjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
