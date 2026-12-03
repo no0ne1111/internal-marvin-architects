@@ -19,6 +19,48 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .main.home-idle .inner{width:100%;margin:0 auto}
 .main.home-idle h1{text-align:center;margin:0 0 25px}
 .main.home-idle .suggest{justify-content:center;margin:15px 0 0}
+
+.submit:disabled{opacity:.35;cursor:default}
+.result-count{margin:0 0 16px}
+.result-group{border-top:1px solid var(--line);margin:0;padding:0}
+.result-group>summary{display:flex;align-items:center;gap:12px;padding:15px 8px;cursor:pointer;list-style:none;border-radius:8px}
+.result-group>summary::-webkit-details-marker,.original>summary::-webkit-details-marker{display:none}
+.result-group>summary:hover,.original>summary:hover{background:var(--hover)}
+.result-group>summary:focus-visible,.original>summary:focus-visible{outline:2px solid var(--muted);outline-offset:2px}
+.group-name{flex:1;font-size:14px;font-weight:550;line-height:1.4}
+.group-name .sub{display:block;font-weight:400;margin-top:3px}
+.group-chevron{display:flex;color:var(--muted)}
+.result-group[open]>summary .group-chevron{transform:rotate(90deg)}
+.group-rows{padding:0 0 12px 12px}
+.group-rows .entry{padding:10px 8px;align-items:center}
+.group-rows .entry .file{width:30px;height:30px}
+.group-rows .entry .info{overflow-wrap:anywhere;gap:5px}
+.detail .detail-title{margin:16px 0 6px}
+.detail-meta{color:var(--muted);font-size:12px;margin:0 0 16px;line-height:1.5}
+.detail-actions{display:flex;gap:6px;flex-wrap:wrap;margin:15px 0 20px}
+.detail-actions .entry{width:auto;padding:8px 10px}
+.detail .law-section h3{font-size:20px;font-weight:500;line-height:1.35;letter-spacing:-.3px}
+.law-section .law-ref{margin:0 0 18px;font-size:12px;color:var(--muted)}
+.tldr{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:16px 0 18px}
+.tldr h4{font-size:16px;font-weight:550;margin:0 0 8px}
+.tldr ul{padding-left:20px;margin:9px 0 12px}
+.tldr li{padding-left:3px;margin:6px 0}
+.tldr .sub{margin:9px 0 0;line-height:1.5}
+.original{margin:12px 0 0;border:1px solid var(--line);border-radius:12px}
+.original>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;list-style:none;cursor:pointer;font-weight:550;padding:12px 14px;border-radius:12px}
+.original[open]>summary svg{transform:rotate(90deg)}
+.original-content{padding:5px 16px 18px;line-height:1.7;font-size:14px;overflow-x:auto;overflow-wrap:anywhere}
+.original-content p,.original-content div{margin:0 0 .85em}
+.original-content ul,.original-content ol{padding-left:1.6em;margin:.6em 0 1em}
+.original-content li{padding-left:.2em;margin:.45em 0}
+.original-content li p{margin:0 0 .35em}
+.original-content dl{margin:.75em 0 1em}.original-content dt{font-weight:550;margin-top:.7em}.original-content dd{margin:0 0 .7em 1.4em}
+.original-content h1,.original-content h2,.original-content h3,.original-content h4,.original-content h5,.original-content h6,.original-content .block-heading{font-size:15px;font-weight:600;letter-spacing:0;margin:1.1em 0 .5em;line-height:1.4}
+.original-content table{border-collapse:collapse;max-width:100%;margin:1em 0;font-size:13px}
+.original-content th,.original-content td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+.original-content th{background:var(--side);font-weight:550}
+.original-content .omitted,.original-content .footnote{color:var(--muted);font-size:12px}
+@media(max-width:550px){.group-rows{padding-left:0}.original-content{padding:5px 12px 14px}.tldr{padding:14px}}
 </style></head>
 <body><div class="shell">
 <aside class="sidebar">
@@ -35,18 +77,61 @@ const nav={search:['search','Sök'],library:['book','Regelverk'],saved:['bookmar
 root.querySelectorAll('[data-page]').forEach(b=>{let [i,t]=nav[b.dataset.page];b.innerHTML=ic(i)+'<span>'+t+'</span>';b.setAttribute('aria-label',t);b.title=t});
 root.querySelector('[data-theme]').innerHTML=ic('sun')+'<span>Utseende</span>';root.querySelector('[data-theme]').setAttribute('aria-label','Växla utseende');
 root.querySelector('[data-updates]').innerHTML=ic('bell');root.querySelector('[data-collapse]').innerHTML=ic('panel');
-let data=[],sections=[],catalog=null,state='loading',page='search',saved=new Set(),q='';
+let data=[],sections=[],catalog=null,state='loading',page='search',saved=new Set(),q='',activeHit=null,lastScroll=0;
 try{saved=new Set(JSON.parse(localStorage.getItem('marvin-bookmarks')||'[]'));shell.classList.toggle('dark',localStorage.getItem('marvin-theme')==='dark')}catch{}
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const safeUrl=s=>{try{const u=new URL(s);return u.protocol==='https:'&&['rinfo.boverket.se','www.boverket.se','boverket.se'].includes(u.hostname)?u.href:null}catch{return null}};
 const sourceLink=(url,label)=>safeUrl(url)?'<a href="'+esc(safeUrl(url))+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>':esc(label)+' (länk saknas)';
 const norm=s=>String(s??'').toLocaleLowerCase('sv-SE').normalize('NFC');
+const tidy=s=>String(s??'').normalize('NFC').replace(/\s+/g,' ').trim();
+const kind=s=>s.category==='allmant_rad'?'Allmänt råd':s.category==='foreskrift'?'Föreskrift':'Övrig text';
+function hierarchy(s){
+ const parts=String(s.heading||'').split(' / ').map(t=>t.trim()).filter(Boolean);
+ const chapter=parts.find(t=>/^\d+\s*kap\./i.test(t))||'';
+ const para=[...parts].reverse().find(t=>/^\d+\s*[a-z]?\s*§/i.test(t))||'';
+ const pid=String(s.paragraph||'').match(/^(\d+)-(\d+[a-z]?)$/i);
+ const ref=[chapter?chapter.match(/^\d+\s*kap\./i)[0]:pid?pid[1]+' kap.':'',para|| (pid?pid[2]+' §':s.paragraph||'')].filter(Boolean).join(' ');
+ const subject=parts.filter(t=>t!==chapter&&t!==para&&!/^(innehåll|regler|preciserade krav|funktionskrav|föreskrifter)$/i.test(t));
+ const title=subject.at(-1)||chapter.replace(/^\d+\s*kap\.\s*/i,'')||'Bestämmelse';
+ return {title,chapter,ref};
+}
+const reviewedSummaries=[
+ {id:'BFS 2024:12',paragraph:'2-1',title:'Tillgängliga entréer',expected:'Huvudentréer till en byggnad ska vara placerade och utformade så att de är tillgängliga och användbara. Kravet gäller även andra entréer, om det är nödvändigt för att uppfylla kravet på tillgänglighet och användbarhet enligt Boverkets föreskrifter (2024:13) om krav på tomter m.m. För en- och tvåbostadshus räcker det att det går att ordna tillgängliga och användbara ramper till entréer som ska vara tillgängliga. Ramperna ska kunna placeras på byggnadens tomt.',points:['Huvudentrén måste vara tillgänglig och användbar.','Andra entréer omfattas också när det behövs för att uppfylla tomtkraven.','För en- och tvåbostadshus räcker det att en tillgänglig ramp kan ordnas på den egna tomten.'],guide:'https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/entreer/'},
+ {id:'BFS 2024:12',paragraph:'2-3',title:'Manöverutrymme vid dörrar',expected:'Vid en dörr som ska vara tillgänglig och användbar ska det finnas tillräcklig plats för att kunna öppna och stänga dörren från en rullstol.',points:['Vid dörrar som ska vara tillgängliga måste det finnas plats att öppna och stänga dörren från en rullstol.','Paragrafen anger inte något exakt manöverutrymme i meter.'],guide:'https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/entreer/'},
+ {id:'BFS 2024:12',paragraph:'2-9',title:'Tillgängligt hygienrum i bostaden',expected:'Minst ett rum för personhygien i en bostad ska vara tillgängligt och användbart för en person med nedsatt rörelseförmåga. I detta rum ska det finnas plats för fast inredning och utrustning enligt 3 kap. 9 §.',points:['Minst ett hygienrum i bostaden måste vara tillgängligt och användbart för personer med nedsatt rörelseförmåga.','Planera plats för den fasta inredning och utrustning som omfattas av 3 kap. 9 §.'],guide:'https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/tillgangliga-bostader/'},
+ {id:'BFS 2024:12',paragraph:'2-12',title:'Tillgänglighet på entréplanet',expected:'I en bostad som har flera plan ska minst entréplanet vara tillgängligt och användbart. Om enbart entréplanet är tillgängligt och användbart ska det på entréplanet finnas tillgång till samtliga bostadsfunktioner. Om de fullvärdiga bostadsfunktionerna finns på andra plan får bostadsfunktionerna på entréplanet ha begränsad dimensionering.',points:['I en bostad med flera plan måste minst entréplanet vara tillgängligt och användbart.','Om endast entréplanet är tillgängligt ska alla bostadsfunktioner kunna användas där.','Funktionerna på entréplanet får vara mindre om motsvarande fullvärdiga funktioner finns på ett annat plan. Kontrollera även kraven på hygienrum och matlagning.'],guide:'https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/tillgangliga-bostader/'},
+ {id:'BFS 2024:12',paragraph:'3-1',title:'Tillgängliga och tydliga entréer',expected:'Huvudentréer ska vara projekterade och utförda så att de är tillgängliga och användbara. Kravet gäller även andra entréer om det är nödvändigt för att uppfylla kravet på tillgänglighet och användbarhet enligt Boverkets föreskrifter (2024:13) om krav på tomter m.m. Tillgängliga och användbara entréer ska vara tydligt uppfattbara.',points:['Huvudentréer måste projekteras och byggas så att de är tillgängliga och användbara.','Andra entréer omfattas när tomtkraven kräver det.','Tillgängliga entréer måste vara lätta att uppfatta.'],guide:'https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/tillganglighet-och-anvandbarhet/entreer/'},
+ {id:'BFS 2024:9',paragraph:'2-24',title:'Skydd mot fallande is och snö',expected:'Skyddsanordningar mot fallande is och snö ska finnas vid byggnaders entréer om det finns särskilda risker för personskador till följd av fallande is och snö från taket.',points:['Ordna skydd vid entréer när is eller snö från taket medför särskild risk för personskador.','Kravet är villkorat av risk, inte ett generellt krav på samma lösning vid alla byggnader.'],guide:'https://www.boverket.se/sv/PBL-kunskapsbanken/regler-om-byggande/sakerhet-anvandning/taksakerhet/'}
+];
+function summaryFor(s,r){
+ if(!r||r.version!==r.id||s.category!=='foreskrift'||r.sources.some(x=>x.corrections&&(Array.isArray(x.corrections)?x.corrections.length:Object.keys(x.corrections).length)))return null;
+ return reviewedSummaries.find(x=>x.id===s.id&&x.paragraph===String(s.paragraph)&&tidy(x.expected)===tidy(s.text))||null;
+}
+function titleFor(s,r){return summaryFor(s,r)?.title||hierarchy(s).title}
+function scoreHit(s,r,words,phrase){
+ const h=norm(titleFor(s,r)),body=norm(s.text),path=norm(s.heading),category=norm(r.title);
+ let score=0;
+ for(const w of words){
+  if(h.includes(w))score+=28;
+  if(category.includes(w))score+=7;
+  if(body.includes(w))score+=10+Math.min(5,body.split(w).length-1);
+  if(path.includes(w))score+=3;
+ }
+ if(phrase&&h.includes(phrase))score+=24;
+ if(phrase&&body.includes(phrase))score+=5;
+ if(/definitioner|begrepp/i.test(h))score-=8;
+ return score;
+}
+function updateSubmit(input){
+ const b=input?.closest('form')?.querySelector('.submit');
+ if(b)b.disabled=!input.value.trim()&&!q.trim();
+}
 function entries(){
  const el=inner.querySelector('.entries');if(!el)return;
  const idle=page==='search'&&!q.trim();
  inner.closest('.main').classList.toggle('home-idle',idle);
  const heading=inner.querySelector('.smalltitle');
- if(heading){heading.hidden=idle;heading.textContent=page==='saved'?'Dina bokmärken':q.trim()?'Sökresultat':'Regelområden';}
+ if(heading){heading.hidden=idle;heading.textContent=page==='saved'?'Dina bokmärken':q.trim()?'Sökresultat för ”'+q+'”':'Regelområden';}
  el.hidden=idle;
  if(idle){el.replaceChildren();return;}
  if(state!=='ready'){el.textContent=state==='loading'?'Hämtar regelbibliotek…':'Regelbiblioteket är inte tillgängligt eller uppdaterat. Använd Boverkets originalkälla.';return}
@@ -54,10 +139,23 @@ function entries(){
  const docs=data.map((r,i)=>({r,i})).filter(({r})=>page!=='saved'||saved.has(r.id));
  const matches=(s)=>words.every(w=>norm(s).includes(w));
  if(words.length&&page!=='saved'){
-   const allowed=new Set(docs.map(({r})=>r.id));
-   const hits=sections.map((s,i)=>({s,i})).filter(({s})=>allowed.has(s.id)&&matches(s.heading+' '+s.text+' '+s.paragraph+' '+s.id+' '+(data.find(d=>d.id===s.id)?.title||'')));
-   el.innerHTML='<p class="sub">'+hits.length+' träffar i texten'+(hits.length>100?' · visar de första 100':'')+'</p>'+hits.slice(0,100).map(({s,i})=>'<button class="entry" data-hit="'+i+'"><span class="file">'+ic('file')+'</span><span class="info"><span>'+esc(s.heading||s.paragraph||s.id)+'</span><span class="sub">'+esc(s.id+' · '+(s.category==='allmant_rad'?'Allmänt råd':s.category==='foreskrift'?'Föreskrift':'Övrig text'))+'</span><span class="sub">'+esc(s.text.slice(0,180))+(s.text.length>180?'…':'')+'</span></span>'+ic('right')+'</button>').join('');
-   if(!hits.length)el.innerHTML+='<p class="sub">Inga träffar.</p>';return;
+   const allowed=new Map(docs.map(({r})=>[r.id,r]));
+   const phrase=norm(q).trim().replace(/\s+/g,' ');
+   const groups=new Map();
+   sections.forEach((s,i)=>{
+    const r=allowed.get(s.id);
+    if(!r||!matches(s.heading+' '+s.text+' '+s.paragraph+' '+s.id+' '+r.title+' '+titleFor(s,r)))return;
+    if(!groups.has(r.id))groups.set(r.id,{r,hits:[]});
+    groups.get(r.id).hits.push({s,i,score:scoreHit(s,r,words,phrase)});
+   });
+   const ordered=[...groups.values()];
+   ordered.forEach(g=>g.hits.sort((a,b)=>b.score-a.score||a.i-b.i));
+   ordered.sort((a,b)=>b.hits[0].score-a.hits[0].score||a.r.title.localeCompare(b.r.title,'sv'));
+   const total=ordered.reduce((n,g)=>n+g.hits.length,0);
+   el.innerHTML='<p class="sub result-count">'+total+' '+(total===1?'träff':'träffar')+' · '+ordered.length+' '+(ordered.length===1?'regelområde':'regelområden')+'</p>'+
+    ordered.map((g,gi)=>'<details class="result-group" '+(gi===0?'open':'')+'><summary><span class="group-name">'+esc(g.r.title)+'<span class="sub">'+esc(g.r.id)+'</span></span><span class="sub">'+g.hits.length+'</span><span class="group-chevron">'+ic('right')+'</span></summary><div class="group-rows">'+g.hits.map(({s,i})=>{const h=hierarchy(s);return '<button class="entry" data-hit="'+i+'"><span class="file">'+ic('file')+'</span><span class="info"><span>'+esc(titleFor(s,g.r))+'</span><span class="sub">'+esc([h.ref,kind(s)].filter(Boolean).join(' · '))+'</span></span>'+ic('right')+'</button>'}).join('')+'</div></details>').join('');
+   if(!total)el.innerHTML+='<p class="sub">Inga träffar. Prova ett annat sökord.</p>';
+   return;
  }
  el.innerHTML=docs.map(({r,i})=>'<button class="entry" data-doc="'+i+'"><span class="file">'+ic('file')+'</span><span class="info"><span>'+esc(r.title)+'</span><span class="sub">'+esc(r.id+' · '+(r.version===r.id?'Boverket':'Lydelse t.o.m. '+r.version))+'</span></span>'+ic('right')+'</button>').join('')||'<p class="sub">Inga dokument i urvalet.</p>';
 }
@@ -77,13 +175,32 @@ async function loadData(){
 }
 function render(){inner.closest('.main').classList.remove('home-idle');root.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));if(page==='guidance'){inner.innerHTML='<h1>Vägledningar</h1><p class="sub">Denna källa är ännu inte integrerad.</p>';return;}
 inner.innerHTML='<h1>'+(page==='search'?'Vad söker du efter?':page==='saved'?'Sparade dokument':'Regelbibliotek')+'</h1>'+(page==='saved'?'':'<form class="searchbox"><input placeholder="Sök efter regler, krav eller begrepp..." aria-label="Sök"><div class="searchfoot"><span class="filter">'+ic('search')+' Alla regelverk</span><button class="submit" type="submit" aria-label="Sök">'+ic('up')+'</button></div></form><div class="suggest">'+['Tillgänglighet','Brandskydd','Dagsljus','Bostäder'].map(s=>'<button data-query="'+(s==='Bostäder'?'bostad':s)+'">'+s+'</button>').join('')+'</div>')+'<div class="smalltitle">'+(page==='saved'?'Dina bokmärken':'Regelområden')+'</div><div class="entries" aria-live="polite"></div>';
-let input=inner.querySelector('input');if(input){input.value=q;input.oninput=()=>{q=input.value;entries()};inner.querySelector('form').onsubmit=e=>{e.preventDefault();entries()}}entries()}
-function detail(i,hit=null){
+let input=inner.querySelector('input');if(input){input.value=q;updateSubmit(input);input.oninput=()=>{if(!input.value.trim()&&q){q='';entries()}updateSubmit(input)};inner.querySelector('form').onsubmit=e=>{e.preventDefault();q=input.value.trim();updateSubmit(input);entries()}}entries()}
+function originalBody(s){
+ if(!Array.isArray(s.reading)||!s.reading.length)return String(s.text||'').split(/\n+/).filter(Boolean).map(t=>'<p>'+esc(t)+'</p>').join('');
+ return s.reading.map(b=>{
+  if(b.kind==='html')return '<div class="source-block">'+b.html+'</div>';
+  if(b.kind==='heading')return '<p class="block-heading">'+esc(b.text)+'</p>';
+  if(b.kind==='omitted'||b.kind==='footnote')return '<p class="'+b.kind+'">'+esc(b.text)+'</p>';
+  return '<p>'+esc(b.text)+'</p>';
+ }).join('');
+}
+function ruleSection(s,r,full){
+ const h=hierarchy(s),sum=summaryFor(s,r);
+ return '<section class="law-section"><h3>'+esc(titleFor(s,r))+'</h3><p class="law-ref">'+esc([h.ref,kind(s),h.chapter].filter(Boolean).join(' · '))+'</p>'+
+ (sum?'<div class="tldr"><h4>TLDR · '+esc(sum.title)+'</h4><ul>'+sum.points.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul><p class="sub">Förenklad beskrivning av denna paragraf, inte en fullständig kravlista. '+sourceLink(sum.guide,'Boverkets vägledning')+'</p></div>':(!full?'<p class="sub">Ingen granskad förenklad beskrivning för denna bestämmelse ännu.</p>':''))+
+ '<details class="original" '+(full||!sum?'open':'')+'><summary>Faktisk regeltext '+ic('right')+'</summary><div class="original-content">'+originalBody(s)+'</div></details></section>';
+}
+function detail(i,hit=null,keepScroll=false){
  const r=data[i];if(!r||state!=='ready')return;
+ if(!inner.querySelector('.detail'))lastScroll=window.scrollY;
+ activeHit=hit;
  inner.closest('.main').classList.remove('home-idle');
  const rows=hit===null?sections.filter(s=>s.id===r.id):[sections[hit]].filter(s=>s&&s.id===r.id);
- inner.innerHTML='<div class="detail"><button class="iconbtn" data-back title="Tillbaka" aria-label="Tillbaka">'+ic('back')+'</button><p class="sub">'+esc(r.id)+' · Boverket · lydelse t.o.m. '+esc(r.version)+'</p><h2>'+esc(r.title)+'</h2><p class="sub">'+esc(r.officialTitle)+'</p><p class="sub">API-kopia, ej officiell lydelse. Kontrollera original, övergångsbestämmelser och rättelseblad. Figurer, tabellstruktur och formatering visas ännu inte fullständigt.</p><p>'+r.sources.map(x=>sourceLink(x.url,x.id+(x.corrections?' (kontrollera rättelseblad)':''))).join(' · ')+'</p><button class="entry" data-save="'+i+'">'+ic('bookmark')+' '+(saved.has(r.id)?'Ta bort bokmärke':'Spara dokument')+'</button>'+(hit!==null?'<button class="entry" data-doc="'+i+'">Visa hela författningen</button>':'')+rows.map(s=>'<section class="law-section"><h3>'+esc(s.heading||s.paragraph||'Avsnitt')+'</h3><p class="sub">'+esc(s.paragraph||'')+' · '+esc(s.category==='foreskrift'?'Föreskrift':s.category==='allmant_rad'?'Allmänt råd':'Övrig text')+'</p><p style="white-space:pre-wrap">'+esc(s.text)+'</p></section>').join('')+'</div>';
+ const chosen=hit===null?null:rows[0];
+ inner.innerHTML='<div class="detail"><button class="iconbtn" data-back title="Tillbaka" aria-label="Tillbaka">'+ic('back')+'</button><h2 class="detail-title">'+esc(chosen?titleFor(chosen,r):r.title)+'</h2><p class="detail-meta">'+esc(r.title+' · '+r.id+(r.version!==r.id?' · Lydelse t.o.m. '+r.version:'')+(chosen?' · '+hierarchy(chosen).ref:''))+'</p><p class="sub">API-kopia utan egen rättsverkan. Kontrollera original, övergångsbestämmelser och rättelseblad. Figurer och formler visas ännu inte fullständigt.</p><p>'+r.sources.map(x=>sourceLink(x.url,x.id+(x.corrections?' (kontrollera rättelseblad)':''))).join(' · ')+'</p><div class="detail-actions"><button class="entry" data-save="'+i+'">'+ic('bookmark')+' '+(saved.has(r.id)?'Ta bort bokmärke':'Spara dokument')+'</button>'+(hit!==null?'<button class="entry" data-doc="'+i+'">Visa hela författningen</button>':'')+'</div>'+rows.map(s=>ruleSection(s,r,hit===null)).join('')+'</div>';
+ if(!keepScroll)window.scrollTo(0,0);
 }
-root.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page){page=b.dataset.page;q='';render()}else if(b.hasAttribute('data-theme')){shell.classList.toggle('dark');try{localStorage.setItem('marvin-theme',shell.classList.contains('dark')?'dark':'light')}catch{}}else if(b.hasAttribute('data-updates')){let p=root.querySelector('.updates');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))}else if(b.hasAttribute('data-collapse')){let p=root.querySelector('.sidebar');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))}else if(b.dataset.query){q=b.dataset.query;render()}else if(b.dataset.hit!==undefined){const h=Number(b.dataset.hit);detail(data.findIndex(d=>d.id===sections[h]?.id),h)}else if(b.dataset.doc!==undefined)detail(Number(b.dataset.doc));else if(b.dataset.save!==undefined){let i=Number(b.dataset.save),id=data[i].id;saved.has(id)?saved.delete(id):saved.add(id);try{localStorage.setItem('marvin-bookmarks',JSON.stringify([...saved]))}catch{}detail(i)}else if(b.hasAttribute('data-back'))render()});render();loadData();
+root.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page){page=b.dataset.page;q='';render();window.scrollTo(0,0)}else if(b.hasAttribute('data-theme')){shell.classList.toggle('dark');try{localStorage.setItem('marvin-theme',shell.classList.contains('dark')?'dark':'light')}catch{}}else if(b.hasAttribute('data-updates')){let p=root.querySelector('.updates');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))}else if(b.hasAttribute('data-collapse')){let p=root.querySelector('.sidebar');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden))}else if(b.dataset.query){q=b.dataset.query;render()}else if(b.dataset.hit!==undefined){const h=Number(b.dataset.hit);detail(data.findIndex(d=>d.id===sections[h]?.id),h)}else if(b.dataset.doc!==undefined)detail(Number(b.dataset.doc));else if(b.dataset.save!==undefined){let i=Number(b.dataset.save),id=data[i].id;saved.has(id)?saved.delete(id):saved.add(id);try{localStorage.setItem('marvin-bookmarks',JSON.stringify([...saved]))}catch{}detail(i,activeHit,true)}else if(b.hasAttribute('data-back')){render();requestAnimationFrame(()=>window.scrollTo(0,lastScroll))}});render();loadData();
 })();
 </script></body></html>
