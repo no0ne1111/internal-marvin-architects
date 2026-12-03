@@ -15,10 +15,11 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 @media(max-width:850px){.sidebar{width:53px;padding:17px 7px}.nav span,.section{display:none}.nav{justify-content:center;padding:9px}.updates{width:185px;padding:14px 12px}.main{padding:25px 14px}h1{font-size:25px}.header{padding:0 12px}}
 @media(max-width:550px){.content{flex-direction:column}.updates{width:100%;border-left:0;border-top:1px solid var(--line)}.main{padding:16px 14px}h1{margin-top:20px}.footer{padding:12px}}
 .law-section{border-top:1px solid var(--line);margin-top:24px;padding-top:16px}.law-section h3{font-size:15px;font-weight:550;line-height:1.45;margin:0 0 6px}.law-section p{overflow-wrap:anywhere}
-.main.home-idle{display:flex;align-items:center;justify-content:center}
-.main.home-idle .inner{width:100%;margin:0 auto}
-.main.home-idle h1{text-align:center;margin:0 0 25px}
-.main.home-idle .suggest{justify-content:center;margin:15px 0 0}
+.main.search-view{padding-top:max(24px,calc(50dvh - 128px))}
+.main.search-view .inner{width:100%;margin:0 auto}
+.main.search-view h1{text-align:center;margin:0 0 25px}
+.main.search-view .suggest{justify-content:center;margin:15px 0 0}
+.main.search-view .result-toolbar:has(>.smalltitle:not([hidden])){margin-top:36px}
 
 .submit:disabled{opacity:.35;cursor:default}
 .result-count{margin:0 0 16px}
@@ -36,7 +37,7 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.55;strok
 .group-rows .entry .file{width:30px;height:30px}
 .group-rows .entry .info{overflow-wrap:anywhere;gap:5px}
 .detail .detail-title{margin:16px 0 6px}
-.back-link{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0;color:var(--muted);font-size:12px;line-height:1.4;text-align:left;border-radius:4px}.back-link svg{width:16px;height:16px}.back-link:hover{color:var(--ink)}
+.back-link{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 12px 0 0;color:var(--ink);font-size:15px;font-weight:500;line-height:1.4;text-align:left;border-radius:8px}.back-link svg{width:22px;height:22px}.back-link:hover{color:var(--muted)}
 .detail-meta{color:var(--muted);font-size:12px;margin:0 0 16px;line-height:1.5}
 .detail-actions{display:flex;gap:6px;flex-wrap:wrap;margin:15px 0 20px}
 .detail-actions .entry{width:auto;padding:8px 10px}
@@ -236,7 +237,7 @@ function filterOptions(){
 function entries(){
  const el=inner.querySelector('.entries');if(!el)return;
  const idle=page==='search'&&!searchSubmitted;
- inner.closest('.main').classList.toggle('home-idle',idle);
+ inner.closest('.main').classList.toggle('search-view',page==='search');
  const heading=inner.querySelector('.smalltitle');
  if(heading){heading.hidden=idle;heading.textContent=page==='saved'?'Dina bokmärken':q.trim()?'Sökresultat för ”'+q+'”':'Regelområden';}
  const filterBar=inner.querySelector('.result-filter');if(filterBar)filterBar.hidden=idle||page!=='search';
@@ -283,7 +284,7 @@ async function loadData(){
  root.querySelector('.footer').textContent=state==='ready'?'Boverket · API-kopia utan egen rättsverkan · kontrollera original och övergångsbestämmelser':'Regelbibliotek ej tillgängligt · ingen verifierad aktuell data';
  filterOptions();entries();
 }
-function render(){inner.closest('.main').classList.remove('home-idle');root.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+function render(){inner.closest('.main').classList.toggle('search-view',page==='search');root.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
 inner.innerHTML='<h1>'+(page==='search'?'Vad söker du efter?':page==='saved'?'Sparade dokument':'Regelbibliotek')+'</h1>'+(page==='saved'?'':'<form class="searchbox"><input placeholder="Sök efter regler, krav eller begrepp..." aria-label="Sök"><button class="submit" type="submit" aria-label="Sök">'+ic('up')+'</button></form><div class="suggest">'+['Tillgänglighet','Brandskydd','Dagsljus','Bostäder'].map(s=>'<button data-query="'+(s==='Bostäder'?'bostad':s)+'">'+s+'</button>').join('')+'</div>')+'<div class="result-toolbar"><div class="smalltitle">'+(page==='saved'?'Dina bokmärken':'Regelområden')+'</div>'+(page==='search'?'<div class="result-filter" hidden><label class="filter filter-control"><select class="rule-filter" aria-label="Filtrera regelverk"></select><span class="filter-chevron">'+ic('right')+'</span></label></div>':'')+'</div><div class="entries" aria-live="polite"></div>';
 let input=inner.querySelector('input');if(input){filterOptions();const select=inner.querySelector('.rule-filter');if(select)select.onchange=()=>{ruleFilter=select.value;if(searchSubmitted){if(!q.trim()&&!ruleFilter)searchSubmitted=false;entries()}updateSubmit(input)};input.value=q;updateSubmit(input);input.oninput=()=>{if(!input.value.trim()&&searchSubmitted){q='';ruleFilter='';searchSubmitted=false;filterOptions();entries()}updateSubmit(input)};inner.querySelector('form').onsubmit=e=>{e.preventDefault();q=input.value.trim();searchSubmitted=Boolean(q);updateSubmit(input);entries()}}entries()}
 function originalBody(s){
@@ -367,7 +368,7 @@ function detail(i,hit=null,keepScroll=false,searchMode=false){
  const r=data[i];if(!r||state!=='ready')return;
  if(!inner.querySelector('.detail'))lastScroll=window.scrollY;
  activeHit=hit;activeSearch=searchMode;
- inner.closest('.main').classList.remove('home-idle');
+ inner.closest('.main').classList.remove('search-view');
  const rows=hit===null?sections.filter(s=>s.id===r.id):[sections[hit]].filter(s=>s&&s.id===r.id);
  const chosen=hit===null?null:rows[0];
  inner.innerHTML='<div class="detail"><button class="back-link" data-back title="Tillbaka">'+ic('back')+'<span>Tillbaka</span></button><h2 class="detail-title">'+esc(chosen?titleFor(chosen,r):r.title)+'</h2><p class="detail-meta">'+esc(r.title+' · '+r.id+(r.version!==r.id?' · Lydelse t.o.m. '+r.version:'')+(chosen?' · '+hierarchy(chosen).ref:''))+'</p><p class="sub">API-kopia utan egen rättsverkan. Kontrollera original, övergångsbestämmelser och rättelseblad. Figurer och formler visas ännu inte fullständigt.</p><p>'+r.sources.map(x=>sourceLink(x.url,x.id+(x.corrections?' (kontrollera rättelseblad)':''))).join(' · ')+'</p><div class="detail-actions"><button class="entry" data-save="'+i+'">'+ic('bookmark')+' '+(saved.has(r.id)?'Ta bort bokmärke':'Spara dokument')+'</button>'+(hit!==null?'<button class="entry" data-doc="'+i+'">Visa hela författningen</button>':'')+'</div>'+(searchMode?'<div class="match-status"><span>Sökord: <strong>'+esc(q)+'</strong></span><button class="jump-match" data-next-match>Gå till nästa träff '+ic('right')+'</button><span class="sub match-count"></span></div>':'')+(hit===null?fullDocument(rows,r):rows.map(s=>ruleSection(s,r,false)).join(''))+'</div>';
